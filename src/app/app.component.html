@@ -1,0 +1,44 @@
+<mat-sidenav-container class="sidenav-container">
+  <mat-sidenav #sidenav mode="over" class="sidenav">
+    <mat-nav-list>
+      <a mat-list-item><mat-icon matListItemIcon>home</mat-icon> Startseite</a>
+      <a mat-list-item><mat-icon matListItemIcon>image</mat-icon> Galerie</a>
+      <a mat-list-item
+        ><mat-icon matListItemIcon>settings</mat-icon> Einstellungen</a
+      >
+      <a mat-list-item><mat-icon matListItemIcon>info</mat-icon> Über</a>
+      <a mat-list-item><mat-icon matListItemIcon>help</mat-icon> Hilfe</a>
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <button
+      mat-icon-button
+      class="menu-button outlined"
+      aria-label="Menü"
+      (click)="sidenav.toggle()"
+    >
+      <mat-icon>menu</mat-icon>
+    </button>
+
+    <div class="container">
+      <button mat-raised-button color="primary" (click)="fileInput.click()">
+        testbutton
+      </button>
+      <input
+        #fileInput
+        type="file"
+        accept=".webp,.jpg,.jpeg,.png"
+        hidden
+        (change)="onFilesSelected($event)"
+      />
+      @if (imageSrc) {
+        <div class="image-wrapper">
+          <img [src]="imageSrc" alt="Ausgewähltes Bild" />
+        </div>
+      }
+    </div>
+
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>
