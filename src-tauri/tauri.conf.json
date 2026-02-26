@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "angular-webapp",
   "version": "0.1.0",
-  "identifier": "com.angular-webapp.app",
+  "identifier": "com.angular-webapp",
   "build": {
     "frontendDist": "../dist/angular-webapp/browser",
     "devUrl": "http://localhost:4200",

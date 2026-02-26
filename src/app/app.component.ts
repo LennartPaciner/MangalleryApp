@@ -1,30 +1,40 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
+import { Component, OnInit } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
+import { ImageViewService } from './core/services/image-view.service';
+
+const DARK_MODE_KEY = 'darkMode';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, MatButtonModule, MatIconModule, MatSidenavModule, MatListModule],
+  imports: [RouterOutlet, MatButtonModule, MatIconModule, MatToolbarModule, MatSidenavModule, MatListModule],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.css'
+  styleUrl: './app.component.css',
 })
-export class AppComponent {
-  imageSrc: string | null = null;
+export class AppComponent implements OnInit {
+  darkMode = false;
 
-  onFilesSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      const file = input.files[0];
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.imageSrc = reader.result as string;
-      };
-      reader.readAsDataURL(file);
-    }
-    // Input zurücksetzen damit dieselbe Datei erneut gewählt werden kann
-    input.value = '';
+  constructor(
+    private imageViewService: ImageViewService,
+    private router: Router,
+  ) {}
+
+  ngOnInit(): void {
+    this.darkMode = localStorage.getItem(DARK_MODE_KEY) === 'true';
+    document.documentElement.classList.toggle('dark-mode', this.darkMode);
+  }
+
+  openGalleryPicker(): void {
+    this.imageViewService.triggerFilePicker();
+  }
+
+  toggleDarkMode(): void {
+    this.darkMode = !this.darkMode;
+    document.documentElement.classList.toggle('dark-mode', this.darkMode);
+    localStorage.setItem(DARK_MODE_KEY, String(this.darkMode));
   }
 }

@@ -11,34 +11,38 @@
     </mat-nav-list>
   </mat-sidenav>
 
-  <mat-sidenav-content>
-    <button
-      mat-icon-button
-      class="menu-button outlined"
-      aria-label="Menü"
-      (click)="sidenav.toggle()"
-    >
-      <mat-icon>menu</mat-icon>
-    </button>
-
-    <div class="container">
-      <button mat-raised-button color="primary" (click)="fileInput.click()">
-        testbutton
+  <mat-sidenav-content class="sidenav-content-flex">
+    <mat-toolbar color="primary" class="top-bar">
+      <button
+        mat-icon-button
+        class="menu-button"
+        aria-label="Menü"
+        (click)="sidenav.toggle()"
+      >
+        <mat-icon>menu</mat-icon>
       </button>
-      <input
-        #fileInput
-        type="file"
-        accept=".webp,.jpg,.jpeg,.png"
-        hidden
-        (change)="onFilesSelected($event)"
-      />
-      @if (imageSrc) {
-        <div class="image-wrapper">
-          <img [src]="imageSrc" alt="Ausgewähltes Bild" />
-        </div>
-      }
+      <span class="spacer"></span>
+      <button
+        mat-icon-button
+        aria-label="Dark/Light Mode umschalten"
+        (click)="toggleDarkMode()"
+      >
+        <mat-icon>{{ darkMode ? "light_mode" : "dark_mode" }}</mat-icon>
+      </button>
+    </mat-toolbar>
+
+    <div class="content">
+      <router-outlet />
     </div>
 
-    <router-outlet />
+    <button
+      mat-fab
+      color="primary"
+      class="fab"
+      aria-label="Bilder hinzufügen"
+      (click)="openGalleryPicker()"
+    >
+      <mat-icon>add</mat-icon>
+    </button>
   </mat-sidenav-content>
 </mat-sidenav-container>

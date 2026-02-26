@@ -1,0 +1,19 @@
+<div class="gallery-container">
+  <input
+    #fileInput
+    type="file"
+    accept=".webp,.jpg,.jpeg,.png"
+    multiple
+    hidden
+    (change)="onFilesSelected($event)"
+  />
+  @if (imageSrcs.length > 0) {
+    <div class="image-grid">
+      @for (src of imageSrcs; track src) {
+        <div class="image-tile" (click)="openFullscreen(src)">
+          <img [src]="src" alt="Bild" />
+        </div>
+      }
+    </div>
+  }
+</div>

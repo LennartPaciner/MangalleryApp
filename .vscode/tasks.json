@@ -37,6 +37,42 @@
           }
         }
       }
+    },
+    {
+      "label": "Tauri Dev (Angular + Rust-Backend, Datenbank)",
+      "type": "shell",
+      "command": "npm run tauri dev",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Angular Dev Server (nur UI, kein Tauri-Backend)",
+      "type": "shell",
+      "command": "ng serve",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Tauri Build (Produktions-Build, erstellt Installer)",
+      "type": "shell",
+      "command": "npm run tauri build",
+      "isBackground": false,
+      "problemMatcher": [],
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
     }
   ]
 }

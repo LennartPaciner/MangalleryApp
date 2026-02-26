@@ -1,16 +1,43 @@
-
 // Custom Theming for Angular Material
 // For more information: https://material.angular.dev/guide/theming
-@use '@angular/material' as mat;
+@use "@angular/material" as mat;
 
 html {
-  @include mat.theme((
-    color: (
-      theme-type: light,
-      primary: mat.$azure-palette,
-      tertiary: mat.$blue-palette,
-    ),
-    typography: Roboto,
-    density: 0,
-  ));
+  @include mat.theme(
+    (
+      color: (
+        theme-type: light,
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+
+  & {
+    --mat-sidenav-content-background-color: #f2efe9;
+    --mat-sidenav-container-background-color: #e8e4dd;
+    background-color: #f2efe9;
+  }
+}
+
+html.dark-mode {
+  @include mat.theme(
+    (
+      color: (
+        theme-type: dark,
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+
+  & {
+    --mat-sidenav-content-background-color: #2b2b2b;
+    --mat-sidenav-container-background-color: #242424;
+    background-color: #2b2b2b;
+  }
 }
