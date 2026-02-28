@@ -21,6 +21,16 @@
       >
         <mat-icon>menu</mat-icon>
       </button>
+      <button mat-icon-button aria-label="Zur Startseite" (click)="goHome()">
+        <mat-icon>home</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        aria-label="Neue leere Ansicht"
+        (click)="goBlank()"
+      >
+        <mat-icon>add_box</mat-icon>
+      </button>
       <span class="spacer"></span>
       <button
         mat-icon-button
@@ -35,14 +45,16 @@
       <router-outlet />
     </div>
 
-    <button
-      mat-fab
-      color="primary"
-      class="fab"
-      aria-label="Bilder hinzufügen"
-      (click)="openGalleryPicker()"
-    >
-      <mat-icon>add</mat-icon>
-    </button>
+    @if (!isFullscreen) {
+      <button
+        mat-fab
+        color="primary"
+        class="fab"
+        aria-label="Bilder hinzufügen"
+        (click)="openGalleryPicker()"
+      >
+        <mat-icon>add</mat-icon>
+      </button>
+    }
   </mat-sidenav-content>
 </mat-sidenav-container>

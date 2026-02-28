@@ -7,9 +7,12 @@ export class ImageViewService {
   readonly openFilePicker$ = new Subject<void>();
 
   imageSrcs: string[] = [];
+  navigatingToFullscreen = false;
+  currentIndex = -1;
 
   set(src: string): void {
     this._src = src;
+    this.currentIndex = this.imageSrcs.indexOf(src);
   }
 
   get(): string | null {

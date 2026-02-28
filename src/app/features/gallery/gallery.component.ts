@@ -20,6 +20,10 @@ export class GalleryComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    if (!this.imageViewService.navigatingToFullscreen) {
+      this.imageViewService.imageSrcs = [];
+    }
+    this.imageViewService.navigatingToFullscreen = false;
     this.sub = this.imageViewService.openFilePicker$.subscribe(() => {
       this.fileInputRef?.nativeElement.click();
     });
@@ -38,6 +42,7 @@ export class GalleryComponent implements OnInit, OnDestroy {
   }
 
   openFullscreen(src: string): void {
+    this.imageViewService.navigatingToFullscreen = true;
     this.imageViewService.set(src);
     this.router.navigate(['/fullscreen']);
   }

@@ -1,4 +1,4 @@
-<div class="image-view-container">
-  <img [src]="imageSrc" alt="Vollbild" />
+<div #scrollContainer class="image-view-container">
+  <img [src]="imageSrc" alt="Vollbild" (click)="onImageClick($event)" />
   <button class="close-button" (click)="close()">&#x2715;</button>
 </div>

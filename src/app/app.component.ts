@@ -37,4 +37,16 @@ export class AppComponent implements OnInit {
     document.documentElement.classList.toggle('dark-mode', this.darkMode);
     localStorage.setItem(DARK_MODE_KEY, String(this.darkMode));
   }
+
+  goHome(): void {
+    this.router.navigate(['/']);
+  }
+
+  goBlank(): void {
+    this.router.navigate(['/blank']);
+  }
+
+  get isFullscreen(): boolean {
+    return this.router.url.startsWith('/fullscreen');
+  }
 }
