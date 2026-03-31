@@ -32,6 +32,14 @@ export class AppComponent implements OnInit {
     this.imageViewService.triggerFilePicker();
   }
 
+  clearImages(): void {
+    this.imageViewService.imageSrcs = [];
+  }
+
+  get hasImages(): boolean {
+    return this.imageViewService.imageSrcs.length > 0;
+  }
+
   toggleDarkMode(): void {
     this.darkMode = !this.darkMode;
     document.documentElement.classList.toggle('dark-mode', this.darkMode);

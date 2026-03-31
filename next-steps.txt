@@ -1,0 +1,27 @@
+Next Steps April 26
+==========
+
+-laden des ordners/der bilder in die lokale DB, testen wie am besten und effizientesten
+
+-auslesen und anzeigen davon, unterscheiden zwischen nur lokal anzeigen und aus DB auslesen persistent
+
+-die bilder ordnerweise strukturiert haben in der lokale DB mit system. jeweils primary key aus künstler+titel verwenden
+-> das beim speichern in die DB als input angeben können
+
+-falls das alles geht, und bei tests soweit passt: grundlegende tags angeben können zu den bilderstrukturen
+-> z.b.: ordner < 20 bilder, fantasy story, office etc.
+
+-links im menü eintrag wo alle tags angezeigt sind und man auch neue hinzufügen kann, diese kann man dann beim einlesen einer
+bilderstruktur hinzufügen und die werden vermerkt per foreignkey
+
+-top gallerys eintrag links in menü hinzufügen wo man per "top" tag alle mit dem tag rausladen kann (titelbilder und erst beim
+draufklicken werden dann die restlichen geladen in der titelbild + galleryansicht)
+
+-änhlich bei den anderen tags aber da nur die top 20 für den tag anzeigen und erst auf anfrage weitere anzeigen, falls es mehr gibt
+
+-startseite soll random gallerys anzeigen, idk so 10 stück random aus lokaler DB
+
+-DB speicherstruktur möglich effizient und klein speichern die bilder ohne dass sie groß qualität verlieren
+
+-pretty much done bis auf polishing, mal gucken was man maybe noch braucht
+

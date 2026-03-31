@@ -34,9 +34,21 @@
   overflow-y: auto;
 }
 
-.fab {
+.fab-group {
   position: fixed;
   bottom: 24px;
   right: 24px;
   z-index: 200;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.fab {
+  position: relative;
+}
+
+.fab-clear {
+  position: relative;
 }

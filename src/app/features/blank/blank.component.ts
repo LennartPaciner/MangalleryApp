@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ImageViewService } from '../../core/services/image-view.service';
@@ -9,7 +9,7 @@ import { ImageViewService } from '../../core/services/image-view.service';
   templateUrl: './blank.component.html',
   styleUrl: './blank.component.css',
 })
-export class BlankComponent implements OnInit, OnDestroy {
+export class BlankComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('fileInput') fileInputRef!: ElementRef<HTMLInputElement>;
 
   private sub!: Subscription;
@@ -17,6 +17,7 @@ export class BlankComponent implements OnInit, OnDestroy {
   constructor(
     private imageViewService: ImageViewService,
     private router: Router,
+    private el: ElementRef<HTMLElement>,
   ) {}
 
   ngOnInit(): void {
@@ -27,6 +28,17 @@ export class BlankComponent implements OnInit, OnDestroy {
     this.sub = this.imageViewService.openFilePicker$.subscribe(() => {
       this.fileInputRef?.nativeElement.click();
     });
+  }
+
+  ngAfterViewInit(): void {
+    const idx = this.imageViewService.scrollToIndex;
+    if (idx > 0) {
+      setTimeout(() => {
+        const tiles = this.el.nativeElement.querySelectorAll<HTMLElement>('.image-tile');
+        tiles[idx]?.scrollIntoView({ behavior: 'instant', block: 'center' });
+        this.imageViewService.scrollToIndex = -1;
+      });
+    }
   }
 
   ngOnDestroy(): void {
@@ -50,14 +62,8 @@ export class BlankComponent implements OnInit, OnDestroy {
       const files = Array.from(input.files).filter((f) =>
         imageTypes.includes(f.type)
       );
-      this.imageViewService.imageSrcs = [];
-      files.forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          this.imageViewService.imageSrcs.push(reader.result as string);
-        };
-        reader.readAsDataURL(file);
-      });
+      this.imageViewService.revokeAll();
+      this.imageViewService.imageSrcs = files.map((f) => URL.createObjectURL(f));
     }
     input.value = '';
   }

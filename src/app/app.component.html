@@ -46,15 +46,28 @@
     </div>
 
     @if (!isFullscreen) {
-      <button
-        mat-fab
-        color="primary"
-        class="fab"
-        aria-label="Bilder hinzufügen"
-        (click)="openGalleryPicker()"
-      >
-        <mat-icon>add</mat-icon>
-      </button>
+      <div class="fab-group">
+        @if (hasImages) {
+          <button
+            mat-fab
+            color="warn"
+            class="fab-clear"
+            aria-label="Bilder löschen"
+            (click)="clearImages()"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        }
+        <button
+          mat-fab
+          color="primary"
+          class="fab"
+          aria-label="Bilder hinzufügen"
+          (click)="openGalleryPicker()"
+        >
+          <mat-icon>add</mat-icon>
+        </button>
+      </div>
     }
   </mat-sidenav-content>
 </mat-sidenav-container>

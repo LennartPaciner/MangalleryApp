@@ -7,10 +7,16 @@
     (change)="onFilesSelected($event)"
   />
   @if (imageSrcs.length > 0) {
+    <div class="title-image" (click)="openFullscreen(imageSrcs[0])">
+      <img [src]="imageSrcs[0]" alt="Titelbild" />
+      @if (imageSrcs.length > 1) {
+        <span class="image-count">{{ imageSrcs.length }} Bilder</span>
+      }
+    </div>
     <div class="image-grid">
       @for (src of imageSrcs; track src) {
         <div class="image-tile" (click)="openFullscreen(src)">
-          <img [src]="src" alt="Bild" />
+          <img [src]="src" alt="Bild" loading="lazy" />
         </div>
       }
     </div>

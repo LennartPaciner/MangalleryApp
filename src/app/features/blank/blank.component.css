@@ -6,24 +6,58 @@
   gap: 16px;
 }
 
+.title-image {
+  position: relative;
+  width: 300px;
+  height: 450px;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.title-image:hover {
+  transform: scale(1.03);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.title-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-count {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
 .image-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   gap: 12px;
-  justify-content: flex-start;
   padding: 16px;
   width: 100%;
   box-sizing: border-box;
 }
 
 .image-tile {
-  width: 200px;
-  height: 300px;
-  flex-shrink: 0;
+  height: 330px;
   overflow: hidden;
   border-radius: 4px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 330px;
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;

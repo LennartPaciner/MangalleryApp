@@ -9,6 +9,7 @@ export class ImageViewService {
   imageSrcs: string[] = [];
   navigatingToFullscreen = false;
   currentIndex = -1;
+  scrollToIndex = -1;
 
   set(src: string): void {
     this._src = src;
@@ -21,6 +22,15 @@ export class ImageViewService {
 
   clear(): void {
     this._src = null;
+  }
+
+  revokeAll(): void {
+    this.imageSrcs.forEach((src) => {
+      if (src.startsWith('blob:')) {
+        URL.revokeObjectURL(src);
+      }
+    });
+    this.imageSrcs = [];
   }
 
   triggerFilePicker(): void {
