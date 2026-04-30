@@ -62,10 +62,10 @@
           mat-fab
           color="primary"
           class="fab"
-          aria-label="Bilder hinzufügen"
-          (click)="openGalleryPicker()"
+          [attr.aria-label]="isGallery ? 'Ordner laden' : 'Bilder hinzufügen'"
+          (click)="isGallery ? goBlank() : openGalleryPicker()"
         >
-          <mat-icon>add</mat-icon>
+          <mat-icon>{{ isGallery ? "folder_open" : "add" }}</mat-icon>
         </button>
       </div>
     }

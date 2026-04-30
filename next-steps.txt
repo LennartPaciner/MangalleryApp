@@ -1,9 +1,8 @@
 Next Steps April 26
 ==========
 
--laden des ordners/der bilder in die lokale DB, testen wie am besten und effizientesten
-
--auslesen und anzeigen davon, unterscheiden zwischen nur lokal anzeigen und aus DB auslesen persistent
+-anzeigen aus lokaler db, unterscheiden zwischen nur lokal anzeigen und aus DB auslesen persistent
+(die erste komponente/view soll dann auslesen sein und die andere zum einlesen, aktuell macht die erste ja auch noch einlesen)
 
 -die bilder ordnerweise strukturiert haben in der lokale DB mit system. jeweils primary key aus künstler+titel verwenden
 -> das beim speichern in die DB als input angeben können
@@ -24,4 +23,6 @@ draufklicken werden dann die restlichen geladen in der titelbild + galleryansich
 -DB speicherstruktur möglich effizient und klein speichern die bilder ohne dass sie groß qualität verlieren
 
 -pretty much done bis auf polishing, mal gucken was man maybe noch braucht
+
+-github hochladen als final produkt und neues theman anfangen + überlegen wie den github aufbauen und pflegen
 

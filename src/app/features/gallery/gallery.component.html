@@ -1,17 +1,21 @@
 <div class="gallery-container">
-  <input
-    #fileInput
-    type="file"
-    accept=".webp,.jpg,.jpeg,.png"
-    multiple
-    hidden
-    (change)="onFilesSelected($event)"
-  />
-  @if (imageSrcs.length > 0) {
+  @if (loading && records.length === 0) {
+    <p class="gallery-hint">Bilder werden geladen…</p>
+  } @else if (!loading && records.length === 0) {
+    <p class="gallery-hint">Noch keine Bilder gespeichert.</p>
+  } @else {
     <div class="image-grid">
-      @for (src of imageSrcs; track src) {
-        <div class="image-tile" (click)="openFullscreen(src)">
-          <img [src]="src" alt="Bild" loading="lazy" />
+      @for (record of records; track record.id) {
+        <div class="image-tile" (click)="openFullscreen(record)">
+          @if (dataUrls.has(record.id)) {
+            <img
+              [src]="getDataUrl(record.id)"
+              [alt]="record.file_name"
+              loading="lazy"
+            />
+          } @else {
+            <div class="tile-placeholder"></div>
+          }
         </div>
       }
     </div>

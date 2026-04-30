@@ -33,11 +33,11 @@ export class AppComponent implements OnInit {
   }
 
   clearImages(): void {
-    this.imageViewService.imageSrcs = [];
+    this.imageViewService.images = [];
   }
 
   get hasImages(): boolean {
-    return this.imageViewService.imageSrcs.length > 0;
+    return this.imageViewService.images.length > 0;
   }
 
   toggleDarkMode(): void {
@@ -52,6 +52,10 @@ export class AppComponent implements OnInit {
 
   goBlank(): void {
     this.router.navigate(['/blank']);
+  }
+
+  get isGallery(): boolean {
+    return this.router.url === '/';
   }
 
   get isFullscreen(): boolean {

@@ -1,11 +1,4 @@
 <div class="blank-view">
-  <input
-    #fileInput
-    type="file"
-    webkitdirectory
-    hidden
-    (change)="onFilesSelected($event)"
-  />
   @if (imageSrcs.length > 0) {
     <div class="title-image" (click)="openFullscreen(imageSrcs[0])">
       <img [src]="imageSrcs[0]" alt="Titelbild" />

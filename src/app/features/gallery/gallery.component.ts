@@ -1,6 +1,6 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { DatabaseService, ImageRecord } from '../../core/services/database.service';
 import { ImageViewService } from '../../core/services/image-view.service';
 
 @Component({
@@ -9,63 +9,47 @@ import { ImageViewService } from '../../core/services/image-view.service';
   templateUrl: './gallery.component.html',
   styleUrl: './gallery.component.css',
 })
-export class GalleryComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('fileInput') fileInputRef!: ElementRef<HTMLInputElement>;
-
-  private sub!: Subscription;
+export class GalleryComponent implements OnInit {
+  records: ImageRecord[] = [];
+  dataUrls = new Map<number, string>();
+  loading = false;
 
   constructor(
+    private databaseService: DatabaseService,
     private imageViewService: ImageViewService,
     private router: Router,
-    private el: ElementRef<HTMLElement>,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
-    if (!this.imageViewService.navigatingToFullscreen) {
-      this.imageViewService.imageSrcs = [];
-    }
-    this.imageViewService.navigatingToFullscreen = false;
-    this.sub = this.imageViewService.openFilePicker$.subscribe(() => {
-      this.fileInputRef?.nativeElement.click();
-    });
+    this.loadFromDb();
   }
 
-  ngAfterViewInit(): void {
-    const idx = this.imageViewService.scrollToIndex;
-    if (idx > 0) {
-      setTimeout(() => {
-        const tiles = this.el.nativeElement.querySelectorAll<HTMLElement>('.image-tile');
-        tiles[idx]?.scrollIntoView({ behavior: 'instant', block: 'center' });
-        this.imageViewService.scrollToIndex = -1;
-      });
+  async loadFromDb(): Promise<void> {
+    this.loading = true;
+    try {
+      this.records = await this.databaseService.getImages();
+      for (const record of this.records) {
+        const base64 = await this.databaseService.getImageData(record.id);
+        this.dataUrls.set(record.id, `data:image/webp;base64,${base64}`);
+        this.cdr.detectChanges();
+      }
+    } finally {
+      this.loading = false;
+      this.cdr.detectChanges();
     }
   }
 
-  ngOnDestroy(): void {
-    this.sub?.unsubscribe();
+  getDataUrl(id: number): string {
+    return this.dataUrls.get(id) ?? '';
   }
 
-  get imageSrcs(): string[] {
-    return this.imageViewService.imageSrcs;
-  }
-
-  openFilePicker(): void {
-    this.fileInputRef.nativeElement.click();
-  }
-
-  openFullscreen(src: string): void {
+  openFullscreen(record: ImageRecord): void {
+    this.imageViewService.images = this.records
+      .filter((r) => this.dataUrls.has(r.id))
+      .map((r) => ({ src: this.dataUrls.get(r.id)!, name: r.file_name }));
     this.imageViewService.navigatingToFullscreen = true;
-    this.imageViewService.set(src);
+    this.imageViewService.selectBySrc(this.dataUrls.get(record.id)!);
     this.router.navigate(['/fullscreen']);
-  }
-
-  onFilesSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      this.imageViewService.revokeAll();
-      this.imageViewService.imageSrcs = Array.from(input.files).map((f) => URL.createObjectURL(f));
-    }
-    // Input zurücksetzen damit dieselbe Datei erneut gewählt werden kann
-    input.value = '';
   }
 }

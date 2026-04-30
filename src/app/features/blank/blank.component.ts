@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ImageViewService } from '../../core/services/image-view.service';
@@ -10,8 +10,6 @@ import { ImageViewService } from '../../core/services/image-view.service';
   styleUrl: './blank.component.css',
 })
 export class BlankComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('fileInput') fileInputRef!: ElementRef<HTMLInputElement>;
-
   private sub!: Subscription;
 
   constructor(
@@ -22,11 +20,11 @@ export class BlankComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     if (!this.imageViewService.navigatingToFullscreen) {
-      this.imageViewService.imageSrcs = [];
+      this.imageViewService.images = [];
     }
     this.imageViewService.navigatingToFullscreen = false;
     this.sub = this.imageViewService.openFilePicker$.subscribe(() => {
-      this.fileInputRef?.nativeElement.click();
+      this.imageViewService.pickAndLoadFolder();
     });
   }
 
@@ -46,25 +44,12 @@ export class BlankComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get imageSrcs(): string[] {
-    return this.imageViewService.imageSrcs;
+    return this.imageViewService.images.map((i) => i.src);
   }
 
   openFullscreen(src: string): void {
     this.imageViewService.navigatingToFullscreen = true;
-    this.imageViewService.set(src);
+    this.imageViewService.selectBySrc(src);
     this.router.navigate(['/fullscreen']);
-  }
-
-  onFilesSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      const imageTypes = ['image/webp', 'image/jpeg', 'image/png'];
-      const files = Array.from(input.files).filter((f) =>
-        imageTypes.includes(f.type)
-      );
-      this.imageViewService.revokeAll();
-      this.imageViewService.imageSrcs = files.map((f) => URL.createObjectURL(f));
-    }
-    input.value = '';
   }
 }
