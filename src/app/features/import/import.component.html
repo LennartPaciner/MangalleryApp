@@ -1,0 +1,51 @@
+<div class="import-view">
+  @if (imageSrcs.length > 0) {
+    <div class="title-image" (click)="openFullscreen(imageSrcs[0])">
+      <img [src]="imageSrcs[0]" alt="Titelbild" />
+      @if (imageSrcs.length > 1) {
+        <span class="image-count">{{ imageSrcs.length }} Bilder</span>
+      }
+    </div>
+    <div class="image-grid">
+      @for (src of imageSrcs; track src) {
+        <div class="image-tile" (click)="openFullscreen(src)">
+          <img [src]="src" alt="Bild" loading="lazy" />
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="import-hint">
+      Noch keine Bilder geladen – über den Button unten rechts einen Ordner
+      auswählen. Die Bilder werden nur temporär angezeigt und können danach
+      dauerhaft in der Datenbank gespeichert werden.
+    </p>
+  }
+</div>
+
+@if (imageSrcs.length > 0) {
+  <!-- Temporär geladene Bilder dauerhaft in der Datenbank speichern -->
+  <div class="save-overlay">
+    @if (saveMessage) {
+      <span class="save-message">{{ saveMessage }}</span>
+    }
+    <button
+      class="save-button"
+      [class.saving]="saveState === 'saving'"
+      [class.done]="saveState === 'done'"
+      [class.error]="saveState === 'error'"
+      [disabled]="saveState === 'saving'"
+      (click)="saveAllToDb()"
+      title="Alle Bilder dauerhaft in der Datenbank speichern"
+    >
+      @if (saveState === "idle") {
+        <mat-icon>save</mat-icon>
+      } @else if (saveState === "saving") {
+        <mat-icon class="spin">sync</mat-icon>
+      } @else if (saveState === "done") {
+        <mat-icon>check_circle</mat-icon>
+      } @else {
+        <mat-icon>error</mat-icon>
+      }
+    </button>
+  </div>
+}

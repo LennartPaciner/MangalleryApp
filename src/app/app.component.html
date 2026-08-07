@@ -26,8 +26,8 @@
       </button>
       <button
         mat-icon-button
-        aria-label="Neue leere Ansicht"
-        (click)="goBlank()"
+        aria-label="Neue Import-Ansicht"
+        (click)="goImport()"
       >
         <mat-icon>add_box</mat-icon>
       </button>
@@ -62,8 +62,10 @@
           mat-fab
           color="primary"
           class="fab"
-          [attr.aria-label]="isGallery ? 'Ordner laden' : 'Bilder hinzufügen'"
-          (click)="isGallery ? goBlank() : openGalleryPicker()"
+          [attr.aria-label]="
+            isGallery ? 'Ordner aus Datenbank laden' : 'Bilder hinzufügen'
+          "
+          (click)="isGallery ? openDbPicker() : openGalleryPicker()"
         >
           <mat-icon>{{ isGallery ? "folder_open" : "add" }}</mat-icon>
         </button>

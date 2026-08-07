@@ -1,14 +1,10 @@
 Next Steps April 26
 ==========
 
--anzeigen aus lokaler db, unterscheiden zwischen nur lokal anzeigen und aus DB auslesen persistent
-(die erste komponente/view soll dann auslesen sein und die andere zum einlesen, aktuell macht die erste ja auch noch einlesen)
-
--die bilder ordnerweise strukturiert haben in der lokale DB mit system. jeweils primary key aus künstler+titel verwenden
--> das beim speichern in die DB als input angeben können
-
--falls das alles geht, und bei tests soweit passt: grundlegende tags angeben können zu den bilderstrukturen
+-grundlegende tags angeben können zu den bilderstrukturen + mal für mehrere bildordner testen
 -> z.b.: ordner < 20 bilder, fantasy story, office etc.
+
+-tags dann im dialog zum auslesen aus der DB ergänzen um titel besser finden zu können, maybe auch thumbnail im dialog ergänzen nach auswahl
 
 -links im menü eintrag wo alle tags angezeigt sind und man auch neue hinzufügen kann, diese kann man dann beim einlesen einer
 bilderstruktur hinzufügen und die werden vermerkt per foreignkey
@@ -25,4 +21,7 @@ draufklicken werden dann die restlichen geladen in der titelbild + galleryansich
 -pretty much done bis auf polishing, mal gucken was man maybe noch braucht
 
 -github hochladen als final produkt und neues theman anfangen + überlegen wie den github aufbauen und pflegen
+
+
+-> next dann wenn fertig nen denoiser entwickeln
 

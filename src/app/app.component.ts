@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,15 +13,13 @@ const DARK_MODE_KEY = 'darkMode';
   selector: 'app-root',
   imports: [RouterOutlet, MatButtonModule, MatIconModule, MatToolbarModule, MatSidenavModule, MatListModule],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.css',
+  styleUrl: './app.component.scss',
 })
 export class AppComponent implements OnInit {
   darkMode = false;
 
-  constructor(
-    private imageViewService: ImageViewService,
-    private router: Router,
-  ) {}
+  private readonly imageViewService = inject(ImageViewService);
+  private readonly router = inject(Router);
 
   ngOnInit(): void {
     this.darkMode = localStorage.getItem(DARK_MODE_KEY) === 'true';
@@ -30,6 +28,10 @@ export class AppComponent implements OnInit {
 
   openGalleryPicker(): void {
     this.imageViewService.triggerFilePicker();
+  }
+
+  openDbPicker(): void {
+    this.imageViewService.triggerDbPicker();
   }
 
   clearImages(): void {
@@ -50,8 +52,8 @@ export class AppComponent implements OnInit {
     this.router.navigate(['/']);
   }
 
-  goBlank(): void {
-    this.router.navigate(['/blank']);
+  goImport(): void {
+    this.router.navigate(['/import']);
   }
 
   get isGallery(): boolean {

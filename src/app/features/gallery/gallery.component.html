@@ -1,9 +1,25 @@
 <div class="gallery-container">
   @if (loading && records.length === 0) {
     <p class="gallery-hint">Bilder werden geladen…</p>
+  } @else if (!selectedArtist) {
+    <p class="gallery-hint">
+      Kein Ordner geladen – über den Button unten rechts einen Künstler aus der
+      Datenbank auswählen.
+    </p>
   } @else if (!loading && records.length === 0) {
-    <p class="gallery-hint">Noch keine Bilder gespeichert.</p>
+    <p class="gallery-hint">Keine Bilder für diesen Künstler gespeichert.</p>
   } @else {
+    <div class="title-image" (click)="openFullscreen(records[0])">
+      @if (dataUrls.has(records[0].id)) {
+        <img [src]="getDataUrl(records[0].id)" [alt]="records[0].file_name" />
+      } @else {
+        <div class="tile-placeholder"></div>
+      }
+      <div class="title-info">
+        <span class="title-artist">{{ selectedArtist }}</span>
+        <span class="title-count">{{ records.length }} Bilder</span>
+      </div>
+    </div>
     <div class="image-grid">
       @for (record of records; track record.id) {
         <div class="image-tile" (click)="openFullscreen(record)">

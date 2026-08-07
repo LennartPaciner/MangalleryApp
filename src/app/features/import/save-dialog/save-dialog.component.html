@@ -1,0 +1,25 @@
+<h2 mat-dialog-title>In Datenbank speichern</h2>
+<mat-dialog-content>
+  <p class="dialog-hint">
+    Ordner wird über Künstler + Titel eindeutig identifiziert.
+  </p>
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Künstler</mat-label>
+    <input matInput [(ngModel)]="artist" required cdkFocusInitial />
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Titel</mat-label>
+    <input matInput [(ngModel)]="title" required />
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()">Abbrechen</button>
+  <button
+    mat-flat-button
+    color="primary"
+    [disabled]="!isValid"
+    (click)="save()"
+  >
+    Speichern
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,31 @@
+Projektbeschreibung – Bildergalerie (Angular + Tauri Desktop-App)
+
+Aktueller Funktionsumfang:
+
+Galerie-Ansicht (Startseite)
+- Startet leer, liest Bilder aus der lokalen SQLite-Datenbank aus
+- Ordner-Auswahl über Dialog mit Künstler-Autocomplete (filtert beim Tippen)
+- Anzeige mit Titelbild (erstes Bild) inkl. Künstlername und Bildanzahl, darunter Bilder-Grid
+- Geladene Bilder bleiben beim Navigieren erhalten (bis neuer Ordner geladen wird oder App-Neustart)
+
+Import-Ansicht
+- Lokalen Bildordner über nativen Ordner-Picker einlesen (jpg, jpeg, png, webp)
+- Bilder werden nur temporär angezeigt, nichts wird automatisch gespeichert
+- Optional dauerhaft in die Datenbank speichern: Dialog fragt Künstler + Titel ab
+- Bilder werden dabei komprimiert (WebP, max. 2000px) und Duplikate per SHA-256-Hash erkannt
+- Statusanzeige nach dem Speichern (neu gespeichert / bereits vorhanden / Fehler)
+
+Vollbildansicht
+- Blättern per Pfeil-Buttons, Klick auf Bildhälften, mit Positionsanzeige (z. B. 3 / 12)
+- Zoomen per Buttons oder Strg + Mausrad (1x bis 3x), Zoom zurücksetzen
+- Zurück-Navigation merkt sich die Scroll-Position in der Herkunftsansicht
+
+Datenbank (lokal, SQLite über Rust-Backend)
+- Tabellen: folders (Primary Key: Künstler + Titel) und images (mit Verweis auf Ordner)
+- Speichert Bilddaten als komprimiertes WebP inkl. Metadaten (Maße, Dateigröße, Hash)
+- Duplikatschutz über eindeutigen Inhalts-Hash
+
+Allgemein
+- Desktop-App (Tauri 2, Rust-Backend) mit Angular-Frontend und Material Design
+- Dark-/Light-Mode umschaltbar (wird gespeichert)
+- Navigation über Toolbar: Startseite, Import-Ansicht, Menü

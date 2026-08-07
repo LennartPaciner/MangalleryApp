@@ -1,0 +1,13 @@
+.full-width {
+  width: 100%;
+  display: block;
+}
+
+.dialog-hint {
+  opacity: 0.7;
+  font-size: 13px;
+}
+
+mat-dialog-content {
+  min-width: 340px;
+}

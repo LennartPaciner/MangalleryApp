@@ -13,10 +13,12 @@ const IMAGE_EXTENSIONS = /\.(jpg|jpeg|png|webp)$/i;
 @Injectable({ providedIn: 'root' })
 export class ImageViewService {
   readonly openFilePicker$ = new Subject<void>();
+  readonly openDbPicker$ = new Subject<void>();
 
   images: GalleryImage[] = [];
   folderName = '';
-  navigatingToFullscreen = false;
+  /** Herkunft der aktuell geladenen Bilder: 'db' (Galerie) oder 'local' (temporär eingelesen) */
+  source: 'db' | 'local' | '' = '';
   currentIndex = -1;
   scrollToIndex = -1;
 
@@ -60,10 +62,15 @@ export class ImageViewService {
     }
     this.images = [];
     this.folderName = '';
+    this.source = '';
   }
 
   triggerFilePicker(): void {
     this.openFilePicker$.next();
+  }
+
+  triggerDbPicker(): void {
+    this.openDbPicker$.next();
   }
 
   /** Tauri-nativer Ordner-Picker: lädt alle Bilder aus dem ausgewählten Ordner. */
@@ -96,6 +103,7 @@ export class ImageViewService {
     this.revokeAll();
     this.folderName = folderName;
     this.images = loaded;
+    this.source = 'local';
 
     console.log('[ImageViewService] Ordner:', folderName, '| Bilder:', loaded.length);
   }

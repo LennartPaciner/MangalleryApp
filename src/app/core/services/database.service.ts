@@ -3,6 +3,8 @@ import { invoke } from '@tauri-apps/api/core';
 
 export interface ImageRecord {
   id: number;
+  artist: string;
+  title: string;
   file_name: string;
   added_at: string;
   width: number | null;
@@ -18,13 +20,20 @@ export interface SaveResult {
 
 @Injectable({ providedIn: 'root' })
 export class DatabaseService {
-  /** Alle gespeicherten Bilder laden (ohne Binärdaten) */
-  getImages(): Promise<ImageRecord[]> {
-    return invoke<ImageRecord[]>('get_images');
+  /** Gespeicherte Bilder laden (ohne Binärdaten), optional auf einen Künstler gefiltert */
+  getImages(artist?: string): Promise<ImageRecord[]> {
+    return invoke<ImageRecord[]>('get_images', { artist: artist ?? null });
   }
 
-  /** Bild als komprimiertes JPEG (base64) in die Datenbank speichern */
+  /** Alle vorhandenen Künstler alphabetisch laden */
+  getArtists(): Promise<string[]> {
+    return invoke<string[]>('get_artists');
+  }
+
+  /** Bild als komprimiertes WebP (base64) in den Ordner Künstler+Titel speichern */
   saveImage(
+    artist: string,
+    title: string,
     fileName: string,
     width: number | null,
     height: number | null,
@@ -33,6 +42,8 @@ export class DatabaseService {
     tags?: string,
   ): Promise<SaveResult> {
     return invoke<SaveResult>('save_image', {
+      artist,
+      title,
       fileName,
       width,
       height,

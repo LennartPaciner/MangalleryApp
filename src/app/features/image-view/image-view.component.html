@@ -1,4 +1,4 @@
-<div #scrollContainer class="image-view-container">
+<div #scrollContainer class="image-view-container" (wheel)="onWheel($event)">
   <button
     class="nav-left"
     [style.visibility]="hasPrev ? 'visible' : 'hidden'"
@@ -32,31 +32,5 @@
     (click)="nextImage()"
   >
     <mat-icon>chevron_right</mat-icon>
-  </button>
-</div>
-
-<!-- Alle Bilder in Datenbank speichern (unten rechts, fixiert) -->
-<div class="save-overlay">
-  @if (saveMessage) {
-    <span class="save-message">{{ saveMessage }}</span>
-  }
-  <button
-    class="save-button"
-    [class.saving]="saveState === 'saving'"
-    [class.done]="saveState === 'done'"
-    [class.error]="saveState === 'error'"
-    [disabled]="saveState === 'saving'"
-    (click)="saveAllToDb()"
-    title="Alle Bilder in Datenbank speichern"
-  >
-    @if (saveState === "idle") {
-      <mat-icon>save</mat-icon>
-    } @else if (saveState === "saving") {
-      <mat-icon class="spin">sync</mat-icon>
-    } @else if (saveState === "done") {
-      <mat-icon>check_circle</mat-icon>
-    } @else {
-      <mat-icon>error</mat-icon>
-    }
   </button>
 </div>
