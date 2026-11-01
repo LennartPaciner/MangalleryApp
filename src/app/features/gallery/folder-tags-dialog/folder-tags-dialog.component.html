@@ -1,0 +1,83 @@
+<h2 mat-dialog-title>Tags bearbeiten</h2>
+<mat-dialog-content>
+  <p class="dialog-hint">{{ data.folder.artist }} – {{ data.folder.title }}</p>
+  @if (data.allTags.length > 0) {
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Tag hinzufügen</mat-label>
+      <input
+        #tagInput
+        matInput
+        placeholder="Vorhandenen Tag suchen…"
+        [matAutocomplete]="tagAuto"
+        (input)="query = tagInput.value"
+        (keydown.enter)="onEnter(tagInput)"
+        cdkFocusInitial
+      />
+      <mat-autocomplete
+        #tagAuto="matAutocomplete"
+        class="tall-autocomplete"
+        (optionSelected)="onSelected($event, tagInput)"
+      >
+        @for (tag of suggestions; track tag.id) {
+          <mat-option [value]="tag">{{ tag.name }}</mat-option>
+        }
+      </mat-autocomplete>
+      @if (noMatch) {
+        <mat-hint class="error-text">Kein vorhandener Tag passt – neue Tags auf der Tags-Seite anlegen.</mat-hint>
+      } @else {
+        <mat-hint>Nur vorhandene Tags; neue starten mit Gewicht {{ defaultWeight }}.</mat-hint>
+      }
+    </mat-form-field>
+
+    @if (assigned.length > 0) {
+      <div class="weight-list">
+        <div class="weight-header">
+          <span>Tag</span>
+          <span>Gewicht ({{ minWeight }}–{{ maxWeight }})</span>
+        </div>
+        @for (entry of assigned; track entry.tag.id) {
+          <div class="weight-row">
+            <span class="tag-name">{{ entry.tag.name }}</span>
+            <mat-slider
+              class="weight-slider"
+              [min]="minWeight"
+              [max]="maxWeight"
+              step="1"
+              discrete
+              showTickMarks
+            >
+              <input
+                matSliderThumb
+                [(ngModel)]="entry.weight"
+                [attr.aria-label]="'Gewicht von ' + entry.tag.name"
+              />
+            </mat-slider>
+            <span class="weight-value">{{ entry.weight }}</span>
+            <button
+              mat-icon-button
+              [attr.aria-label]="entry.tag.name + ' entfernen'"
+              (click)="remove(entry)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="dialog-hint">Dem Ordner sind noch keine Tags zugeordnet.</p>
+    }
+  } @else {
+    <p class="dialog-hint">
+      Noch keine Tags vorhanden – Tags werden auf der Tags-Seite im Menü angelegt.
+    </p>
+  }
+  @if (error) {
+    <p class="save-error error-text">{{ error }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button class="cancel-button" (click)="cancel()">Abbrechen</button>
+  <button mat-flat-button [disabled]="data.allTags.length === 0 || saving" (click)="save()">
+    Speichern
+  </button>
+</mat-dialog-actions>

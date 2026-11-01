@@ -1,0 +1,6 @@
+<mat-progress-spinner
+  [mode]="progress === null ? 'indeterminate' : 'determinate'"
+  [value]="progress ?? 0"
+  diameter="48"
+/>
+<p class="text"><ng-content /></p>

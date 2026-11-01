@@ -2,7 +2,14 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
+    // Startseite: zufällige getaggte Ordner
     path: '',
+    loadComponent: () =>
+      import('./features/home/home.component').then((m) => m.HomeComponent),
+  },
+  {
+    // Einzelnen Ordner aus der DB laden, ansehen und löschen
+    path: 'gallery',
     loadComponent: () =>
       import('./features/gallery/gallery.component').then((m) => m.GalleryComponent),
   },
@@ -15,6 +22,22 @@ export const routes: Routes = [
     path: 'import',
     loadComponent: () =>
       import('./features/import/import.component').then((m) => m.ImportComponent),
+  },
+  {
+    // Ordner eines Tags nach Gewicht; „Top Galerien“ ist /tag/top1000
+    path: 'tag/:name',
+    loadComponent: () =>
+      import('./features/tag-gallery/tag-gallery.component').then((m) => m.TagGalleryComponent),
+  },
+  {
+    path: 'tags',
+    loadComponent: () =>
+      import('./features/tags/tags.component').then((m) => m.TagsComponent),
+  },
+  {
+    path: 'info',
+    loadComponent: () =>
+      import('./features/info/info.component').then((m) => m.InfoComponent),
   },
   { path: '**', redirectTo: '' },
 ];

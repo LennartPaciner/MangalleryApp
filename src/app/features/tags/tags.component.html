@@ -1,0 +1,126 @@
+<div class="card-page tags-page">
+  <section class="card">
+    <h2>Neuer Tag</h2>
+    <form class="add-row" (ngSubmit)="addTag()">
+      <mat-form-field appearance="outline" class="add-field" subscriptSizing="dynamic">
+        <mat-label>Tag</mat-label>
+        <input
+          matInput
+          name="newTag"
+          [(ngModel)]="newTag"
+          (ngModelChange)="addMessage = ''"
+          placeholder="z. B. fantasy, office, top"
+        />
+        @if (addMessage) {
+          <mat-hint class="error-text">{{ addMessage }}</mat-hint>
+        }
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="!newTag.trim()">
+        <mat-icon>add</mat-icon>
+        Hinzufügen
+      </button>
+    </form>
+    <p class="card-hint">
+      Angelegte Tags werden beim Speichern eines Ordners in die Datenbank vorgeschlagen.
+    </p>
+  </section>
+
+  <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+    <mat-icon matPrefix>search</mat-icon>
+    <mat-label>Alle Tags durchsuchen</mat-label>
+    <input matInput [ngModel]="search" (ngModelChange)="onSearch($event)" />
+    @if (search) {
+      <button matSuffix mat-icon-button aria-label="Suche leeren" (click)="onSearch('')">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </mat-form-field>
+
+  <section class="card">
+    <h2>Tags <span class="tag-total">{{ allCount }}</span></h2>
+    @if (listMessage) {
+      <p class="error-text list-message">{{ listMessage }}</p>
+    }
+
+    <nav class="alphabet" aria-label="Nach Anfangsbuchstabe filtern">
+      <button
+        class="letter all"
+        [class.active]="letter === null && !search"
+        (click)="selectLetter(null)"
+      >
+        Alle
+      </button>
+      @for (l of alphabet; track l) {
+        <button
+          class="letter"
+          [class.active]="letter === l"
+          [disabled]="!letters.has(l)"
+          (click)="selectLetter(l)"
+        >
+          {{ l }}
+        </button>
+      }
+    </nav>
+
+    @if (tags.length > 0) {
+      <mat-chip-set aria-label="Tags">
+        @for (tag of tags; track tag.id) {
+          @if (editingId === tag.id) {
+            <input
+              #editInput
+              class="tag-edit"
+              aria-label="Tag umbenennen"
+              [value]="tag.name"
+              [size]="tag.name.length + 4"
+              (keydown.enter)="commitEdit(tag, editInput.value)"
+              (keydown.escape)="cancelEdit()"
+              (blur)="commitEdit(tag, editInput.value)"
+            />
+          } @else if (isTopTag(tag)) {
+            <!-- Fester Tag der Top-Galerien: weder umbenenn- noch löschbar -->
+            <mat-chip
+              class="top-tag"
+              [title]="'Fester Tag der Top-Galerien (höchstens ' + topTagLimit + ' Ordner)'"
+              (click)="openGallery(tag)"
+              (appMiddleClick)="openGalleryInBackground(tag)"
+            >
+              <mat-icon matChipAvatar>star</mat-icon>
+              {{ tag.name }}
+              <span class="tag-usage">{{ tag.folderCount }} / {{ topTagLimit }}</span>
+            </mat-chip>
+          } @else {
+            <mat-chip
+              (removed)="deleteTag(tag)"
+              (click)="onChipClick($event, tag)"
+              (dblclick)="startEdit(tag)"
+              (appMiddleClick)="openGalleryInBackground(tag)"
+            >
+              {{ tag.name }}
+              <span class="tag-usage" [title]="tag.folderCount + ' Ordner'">{{ tag.folderCount }}</span>
+              <button matChipRemove [attr.aria-label]="tag.name + ' löschen'">
+                <mat-icon>cancel</mat-icon>
+              </button>
+            </mat-chip>
+          }
+        }
+      </mat-chip-set>
+      @if (remaining > 0) {
+        <button mat-stroked-button class="more-button" (click)="loadMore()">
+          Weitere {{ nextPageSize }} anzeigen (noch {{ remaining }})
+        </button>
+      }
+      <p class="card-hint">
+        Klick auf einen Tag öffnet seine Ordner nach Gewicht in einem neuen Tab (Mittelklick im
+        Hintergrund). Doppelklick benennt ihn um
+        (Enter übernimmt, Escape bricht ab). Die Zahl gibt an, wie vielen Ordnern der Tag
+        zugeordnet ist.
+      </p>
+    } @else if (search) {
+      <p class="card-hint">Keine Tags gefunden für „{{ search }}“.</p>
+    } @else if (letter) {
+      <p class="card-hint">Keine Tags mit „{{ letter }}“.</p>
+    } @else {
+      <p class="card-hint">Noch keine Tags vorhanden.</p>
+    }
+  </section>
+</div>

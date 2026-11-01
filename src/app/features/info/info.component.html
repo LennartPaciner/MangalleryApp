@@ -1,0 +1,82 @@
+<div class="card-page info-page">
+  <section class="card">
+    <h2>Anwendung</h2>
+    <dl class="info-list">
+      <dt>Name</dt>
+      <dd>{{ appName }}</dd>
+      <dt>Version</dt>
+      <dd>{{ appVersion }}</dd>
+    </dl>
+  </section>
+
+  @if (info) {
+    <section class="card">
+      <h2>Datenbank</h2>
+      <dl class="info-list">
+        <dt>Speicherort</dt>
+        <dd class="path">{{ info.path }}</dd>
+        <dt>Dateigröße</dt>
+        <dd>{{ formatSize(info.fileSize) }}</dd>
+        <dt>Künstler</dt>
+        <dd>{{ info.artists.length }}</dd>
+        <dt>Titel</dt>
+        <dd>{{ totalTitles }}</dd>
+        <dt>Bilder</dt>
+        <dd>{{ totalImages }}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Künstler</h2>
+      @if (hasData) {
+        <table class="artist-table">
+          <thead>
+            <tr>
+              <th>Künstler</th>
+              <th class="num">Titel</th>
+              <th class="num">Bilder</th>
+              <th class="num">Speicher</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (stats of info.artists; track stats.artist) {
+              <tr>
+                <td>{{ stats.artist }}</td>
+                <td class="num">{{ stats.titleCount }}</td>
+                <td class="num">{{ stats.imageCount }}</td>
+                <td class="num">{{ formatSize(stats.dataSize) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="card-hint">Noch keine Künstler in der Datenbank vorhanden.</p>
+      }
+    </section>
+
+    <section class="card danger-zone">
+      <h2>Datenbank leeren</h2>
+      <p class="card-hint">
+        Löscht alle Künstler, Titel und Bilder endgültig. Zum Entsperren den
+        Regler ganz nach rechts schieben, danach folgt eine weitere Rückfrage.
+      </p>
+      <div class="unlock-row">
+        <mat-icon>lock</mat-icon>
+        <mat-slider class="unlock-slider" min="0" max="100" [disabled]="clearing || !hasData">
+          <input
+            matSliderThumb
+            [(ngModel)]="slide"
+            (change)="onSlideRelease()"
+            aria-label="Zum Leeren der Datenbank nach rechts schieben"
+          />
+        </mat-slider>
+        <mat-icon>delete_forever</mat-icon>
+      </div>
+      @if (clearing) {
+        <p class="card-hint">Datenbank wird geleert…</p>
+      } @else if (message) {
+        <p class="card-hint">{{ message }}</p>
+      }
+    </section>
+  }
+</div>

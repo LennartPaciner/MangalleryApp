@@ -1,0 +1,37 @@
+@if (job.progress; as p) {
+  <div class="panel" role="status">
+    <div class="row">
+      <span class="label">
+        {{ job.cancelling ? "Wird abgebrochen…" : "Speichere in Datenbank…" }}
+      </span>
+      <span class="count">{{ p.done }} / {{ p.total }}</span>
+    </div>
+    @if (job.target; as target) {
+      <div class="folder" [title]="target.artist + ' – ' + target.title">
+        {{ target.artist }} – {{ target.title }}
+      </div>
+    }
+    <mat-progress-bar mode="determinate" [value]="(p.done / p.total) * 100" />
+    <div class="row actions">
+      <span class="detail">
+        noch {{ p.total - p.done }}
+        @if (p.duplicates > 0) {
+          · {{ p.duplicates }} bereits vorhanden
+        }
+      </span>
+      <button
+        mat-button
+        [disabled]="job.cancelling"
+        (click)="job.cancel()"
+        title="Speichern abbrechen und bereits gespeicherte Bilder verwerfen"
+      >
+        Abbrechen
+      </button>
+    </div>
+  </div>
+} @else if (job.message) {
+  <div class="panel result" [class.error]="job.state === 'error'" role="status">
+    <mat-icon>{{ resultIcon }}</mat-icon>
+    <span>{{ job.message }}</span>
+  </div>
+}

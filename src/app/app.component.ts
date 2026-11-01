@@ -1,25 +1,74 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { ImageViewService } from './core/services/image-view.service';
+import { GalleryStateService } from './core/services/gallery-state.service';
+import { TabService } from './core/services/tab.service';
+import { SaveJobService } from './core/services/save-job.service';
+import { TOP_TAG } from './core/services/database.service';
+import { ImageViewComponent } from './features/image-view/image-view.component';
+import { GalleryGridComponent } from './features/gallery/gallery-grid/gallery-grid.component';
+import { TabBarComponent } from './shared/tab-bar/tab-bar.component';
+import { SaveProgressComponent } from './shared/save-progress/save-progress.component';
+import { TagGalleryComponent } from './features/tag-gallery/tag-gallery.component';
+import { ArtistGalleryComponent } from './features/artist-gallery/artist-gallery.component';
 
 const DARK_MODE_KEY = 'darkMode';
 
+/** Name und Icon des Hauptansicht-Tabs je nach aktueller Seite */
+const PAGES: { path: string; title: string; icon: string }[] = [
+  { path: `/tag/${TOP_TAG}`, title: 'Top Galerien', icon: 'star' },
+  { path: '/tag/', title: 'Tag-Galerie', icon: 'sell' },
+  { path: '/import', title: 'Import', icon: 'add_box' },
+  { path: '/tags', title: 'Tags', icon: 'sell' },
+  { path: '/info', title: 'Info', icon: 'info' },
+  { path: '/fullscreen', title: 'Vollbild', icon: 'image' },
+  { path: '/gallery', title: 'Galerie', icon: 'photo_library' },
+  { path: '/', title: 'Startseite', icon: 'home' },
+];
+
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, MatButtonModule, MatIconModule, MatToolbarModule, MatSidenavModule, MatListModule],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatToolbarModule,
+    MatSidenavModule,
+    MatListModule,
+    ImageViewComponent,
+    GalleryGridComponent,
+    TabBarComponent,
+    TagGalleryComponent,
+    ArtistGalleryComponent,
+    SaveProgressComponent,
+  ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
 export class AppComponent implements OnInit {
   darkMode = false;
+  readonly topTag = TOP_TAG;
 
+  readonly tabService = inject(TabService);
+  readonly saveJob = inject(SaveJobService);
   private readonly imageViewService = inject(ImageViewService);
+  private readonly galleryState = inject(GalleryStateService);
   private readonly router = inject(Router);
+
+  get page(): (typeof PAGES)[number] {
+    return PAGES.find((p) => this.router.url.startsWith(p.path))!;
+  }
+
+  /** Navigation über Menü oder Leiste zeigt immer die Hauptansicht */
+  showMain(): void {
+    this.tabService.activate(null);
+  }
 
   ngOnInit(): void {
     this.darkMode = localStorage.getItem(DARK_MODE_KEY) === 'true';
@@ -34,12 +83,19 @@ export class AppComponent implements OnInit {
     this.imageViewService.triggerDbPicker();
   }
 
+  /** Import: Bilder nur aus der Ansicht entfernen. Galerie: geöffneten Ordner aus der DB löschen. */
   clearImages(): void {
-    this.imageViewService.images = [];
+    if (this.isGallery) {
+      this.imageViewService.triggerDbDelete();
+    } else {
+      this.imageViewService.clear();
+    }
   }
 
-  get hasImages(): boolean {
-    return this.imageViewService.images.length > 0;
+  get canClear(): boolean {
+    return this.isGallery
+      ? this.galleryState.records.length > 0
+      : this.imageViewService.images.length > 0;
   }
 
   toggleDarkMode(): void {
@@ -48,19 +104,12 @@ export class AppComponent implements OnInit {
     localStorage.setItem(DARK_MODE_KEY, String(this.darkMode));
   }
 
-  goHome(): void {
-    this.router.navigate(['/']);
-  }
-
-  goImport(): void {
-    this.router.navigate(['/import']);
-  }
-
+  /** Galerie-Ansicht zum Laden eines Ordners aus der DB (mit Laden- und Löschen-Button) */
   get isGallery(): boolean {
-    return this.router.url === '/';
+    return this.router.url === '/gallery';
   }
 
-  get isFullscreen(): boolean {
-    return this.router.url.startsWith('/fullscreen');
+  get isImport(): boolean {
+    return this.router.url === '/import';
   }
 }

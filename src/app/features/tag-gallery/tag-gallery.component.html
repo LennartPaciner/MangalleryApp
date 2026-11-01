@@ -1,0 +1,90 @@
+<div class="gallery-page">
+  <div class="gallery-page-header">
+    <h2>
+      @if (isTop) {
+        <mat-icon>star</mat-icon> Top Galerien
+      } @else {
+        <mat-icon>sell</mat-icon> {{ tag }}
+      }
+      @if (loaded) {
+        <span class="folder-count">
+          @if (filtered) {
+            {{ total }} von {{ tagTotal }} Ordnern
+          } @else {
+            {{ tagTotal }} Ordner
+          }
+          @if (isTop) {
+            · höchstens {{ topTagLimit }}
+          }
+        </span>
+      }
+    </h2>
+
+    <div class="weight-filter">
+      <span class="filter-label">Mindestgewicht</span>
+      <mat-slider
+        class="filter-slider"
+        [min]="minWeightLimit"
+        [max]="maxWeightLimit"
+        step="1"
+        discrete
+        showTickMarks
+      >
+        <input
+          matSliderThumb
+          [(ngModel)]="minWeight"
+          (change)="reset()"
+          aria-label="Mindestgewicht"
+        />
+      </mat-slider>
+      <span class="filter-value">{{ minWeight }}</span>
+    </div>
+  </div>
+
+  @if (moveError) {
+    <p class="move-error error-text">{{ moveError }}</p>
+  }
+
+  @if (folders.length > 0) {
+    <p class="drag-hint">
+      Ordner per Drag &amp; Drop umsortieren – sie übernehmen dabei das Gewicht ihres neuen Nachbarn.
+    </p>
+    <div
+      class="folder-grid"
+      cdkDropList
+      cdkDropListOrientation="mixed"
+      [cdkDropListData]="folders"
+      (cdkDropListDropped)="onDrop($event)"
+    >
+      @for (folder of folders; track folder.artist + "/" + folder.title) {
+        <app-folder-tile
+          [folder]="folder"
+          [showWeight]="true"
+          cdkDrag
+          [cdkDragData]="folder"
+          (cdkDragStarted)="onDragStarted()"
+          (click)="open(folder)"
+          (mousedown)="onMouseDown()"
+          (appMiddleClick)="openInBackground(folder)"
+        />
+      }
+    </div>
+  } @else if (loaded) {
+    <p class="view-hint">
+      @if (filtered && tagTotal > 0) {
+        Keine Ordner mit Gewicht {{ minWeight }} oder höher.
+      } @else if (isTop) {
+        Noch keine Ordner mit dem Tag „{{ tag }}“. In der Galerie per Rechtsklick
+        auf ein Bild → „Tags bearbeiten“ hinzufügen.
+      } @else {
+        Diesem Tag sind noch keine Ordner zugeordnet.
+      }
+    </p>
+  }
+
+  <!-- Erreicht das Scrollen diese Stelle, werden die nächsten Ordner geladen -->
+  <div #sentinel class="sentinel"></div>
+  @if (loading && loaded) {
+    <p class="loading-hint">Weitere werden geladen…</p>
+  }
+</div>

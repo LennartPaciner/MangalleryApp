@@ -1,33 +1,32 @@
 <div #scrollContainer class="image-view-container" (wheel)="onWheel($event)">
   <button
-    class="nav-left"
+    class="round-button nav-button"
     [style.visibility]="hasPrev ? 'visible' : 'hidden'"
     (click)="prevImage()"
   >
     <mat-icon>chevron_left</mat-icon>
   </button>
   <span class="image-position">{{ positionText }}</span>
-  <button class="side-button" (click)="goBack()">&#x2190;</button>
+  <button class="round-button side-button" (click)="goBack()">&#x2190;</button>
   <img
     [src]="imageSrc"
     alt="Vollbild"
     (click)="onImageClick($event)"
     [style.width.px]="imageWidth"
-    [style.height.px]="imageHeight"
   />
   <div class="right-controls">
-    <button class="control-button" (click)="close()">&#x2715;</button>
-    <button class="control-button" (click)="zoomIn()">
+    <button class="round-button" (click)="close()">&#x2715;</button>
+    <button class="round-button" (click)="zoomIn()">
       <mat-icon>zoom_in</mat-icon>
     </button>
-    @if (zoomLevel > 1) {
-      <button class="control-button" (click)="resetZoom()">
+    @if (zoomLevel !== defaultZoom) {
+      <button class="round-button" (click)="resetZoom()">
         <mat-icon>zoom_out_map</mat-icon>
       </button>
     }
   </div>
   <button
-    class="nav-right"
+    class="round-button nav-button"
     [style.visibility]="hasNext ? 'visible' : 'hidden'"
     (click)="nextImage()"
   >

@@ -1,0 +1,92 @@
+<div class="folder-header">
+  <div
+    class="title-image"
+    (click)="openImage.emit(0)"
+    (contextmenu)="openContextMenu($event, 0)"
+    (appMiddleClick)="openInTab.emit(0)"
+  >
+    <img [src]="thumbUrl(records[0])" [alt]="records[0].fileName" />
+    <div class="title-info">
+      <span class="title-name">{{ folder.artist }} – {{ folder.title }}</span>
+      <span class="title-count">{{ records.length }} Bilder</span>
+    </div>
+  </div>
+
+  <!-- Klick öffnet die Galerie des Tags bzw. Künstlers in einem neuen Tab, Mittelklick im Hintergrund -->
+  <!-- Klick öffnet die Galerie des Tags bzw. Künstlers in einem neuen Tab, Mittelklick im Hintergrund -->
+  <aside class="folder-meta">
+    <section>
+      <h3>Tags</h3>
+      @if (tags.length > 0) {
+        <mat-chip-set aria-label="Tags des Ordners">
+          @for (tag of tags; track tag.name) {
+            <mat-chip
+              title="Alle Ordner mit diesem Tag in neuem Tab öffnen (Mittelklick: im Hintergrund)"
+              (click)="tabService.openTag(tag.name)"
+              (appMiddleClick)="tabService.openTag(tag.name, false)"
+            >
+              @if (isTop(tag.name)) {
+                <mat-icon matChipAvatar>star</mat-icon>
+              }
+              {{ tag.name }}
+              <span class="folder-count" [title]="tag.folderCount + ' Ordner mit diesem Tag'">({{ tag.folderCount }})</span>
+              <span class="tag-weight" title="Gewicht des Tags für diesen Ordner">{{ tag.weight }}</span>
+            </mat-chip>
+          }
+        </mat-chip-set>
+      } @else if (tagsLoaded) {
+        <p class="meta-hint">Keine Tags – über Rechtsklick „Tags bearbeiten“ zuordnen.</p>
+      }
+    </section>
+    <section>
+      <h3>Künstler</h3>
+      <mat-chip-set aria-label="Künstler">
+        <mat-chip
+          title="Alle Ordner dieses Künstlers in neuem Tab öffnen (Mittelklick: im Hintergrund)"
+          (click)="tabService.openArtist(folder.artist)"
+          (appMiddleClick)="tabService.openArtist(folder.artist, false)"
+        >
+          <mat-icon matChipAvatar>person</mat-icon>
+          {{ folder.artist }}
+          @if (artistFolders !== null) {
+            <span class="folder-count" [title]="artistFolders + ' Ordner dieses Künstlers'">({{ artistFolders }})</span>
+          }
+        </mat-chip>
+      </mat-chip-set>
+    </section>
+  </aside>
+</div>
+<div class="image-grid">
+  @for (record of records; track record.id; let i = $index) {
+    <div
+      class="image-tile"
+      (click)="openImage.emit(i)"
+      (contextmenu)="openContextMenu($event, i)"
+      (appMiddleClick)="openInTab.emit(i)"
+    >
+      <img [src]="thumbUrl(record)" [alt]="record.fileName" loading="lazy" />
+    </div>
+  }
+</div>
+
+<!-- Unsichtbarer Anker an der Mausposition, an dem das Kontextmenü aufgeht -->
+<div
+  class="menu-anchor"
+  [style.left.px]="menuX"
+  [style.top.px]="menuY"
+  [matMenuTriggerFor]="contextMenu"
+></div>
+<mat-menu #contextMenu="matMenu" class="image-context-menu">
+  <button mat-menu-item (click)="openImage.emit(contextIndex)">
+    <mat-icon>fullscreen</mat-icon>
+    <span>Öffnen</span>
+  </button>
+  <button mat-menu-item (click)="openInTab.emit(contextIndex)">
+    <mat-icon>tab</mat-icon>
+    <span>In neuem Tab öffnen</span>
+  </button>
+  <button mat-menu-item class="menu-separated" (click)="editTags()">
+    <mat-icon>sell</mat-icon>
+    <span>Tags bearbeiten</span>
+  </button>
+</mat-menu>

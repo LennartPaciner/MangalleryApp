@@ -1,0 +1,65 @@
+.menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Titelbild bleibt mittig, Tags und Künstler stehen rechts daneben */
+.folder-header {
+  position: relative;
+}
+
+.folder-meta {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 32px);
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.folder-meta h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+}
+
+mat-chip {
+  cursor: pointer;
+}
+
+/* Anzahl Ordner mit diesem Tag bzw. dieses Künstlers */
+.folder-count {
+  margin-left: 4px;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gewicht als kleines Abzeichen, damit es sich von der Anzahl abhebt */
+.tag-weight {
+  margin-left: 8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-hint {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.6;
+}

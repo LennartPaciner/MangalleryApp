@@ -1,0 +1,110 @@
+import { Component, Input, inject } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { DatabaseService, TOP_TAG } from '../../core/services/database.service';
+import { AppTab, TabService } from '../../core/services/tab.service';
+import { MiddleClickDirective } from '../middle-click.directive';
+
+/** Verweildauer, bis die erste Vorschau erscheint; danach wechselt sie beim Überfahren sofort */
+const PREVIEW_DELAY_MS = 400;
+const PREVIEW_WIDTH = 260;
+const PREVIEW_MARGIN = 8;
+const MOSAIC_SIZE = 4;
+
+interface TabPreview {
+  /** null = Hauptansicht */
+  tab: AppTab | null;
+  left: number;
+  top: number;
+}
+
+/** Tab-Leiste wie im Browser: Hauptansicht plus Ordner-, Tag- und Künstler-Tabs, mit Vorschau beim Überfahren */
+@Component({
+  selector: 'app-tab-bar',
+  imports: [MatIconModule, MiddleClickDirective],
+  templateUrl: './tab-bar.component.html',
+  styleUrl: './tab-bar.component.scss',
+})
+export class TabBarComponent {
+  /** Beschriftung und Icon des Hauptansicht-Tabs (je nach aktueller Seite) */
+  @Input({ required: true }) mainTitle!: string;
+  @Input({ required: true }) mainIcon!: string;
+
+  readonly tabService = inject(TabService);
+  private readonly databaseService = inject(DatabaseService);
+
+  preview: TabPreview | null = null;
+  private previewTimer?: ReturnType<typeof setTimeout>;
+
+  label(tab: AppTab): string {
+    if (tab.kind === 'tag') return this.isTop(tab.tag) ? 'Top Galerien' : tab.tag;
+    if (tab.kind === 'artist') return tab.artist;
+    return tab.mode === 'image' ? (tab.current?.name ?? '') : this.ariaLabel(tab);
+  }
+
+  icon(tab: AppTab): string {
+    if (tab.kind === 'tag') return this.isTop(tab.tag) ? 'star' : 'sell';
+    if (tab.kind === 'artist') return 'person';
+    return tab.mode === 'image' ? 'image' : 'photo_library';
+  }
+
+  /** Vollständige Bezeichnung für Screenreader */
+  ariaLabel(tab: AppTab): string {
+    if (tab.kind === 'tag') return `Tag-Galerie ${tab.tag}`;
+    if (tab.kind === 'artist') return `Künstler ${tab.artist}`;
+    return `${tab.folder.artist} – ${tab.folder.title}`;
+  }
+
+  subtitle(tab: AppTab): string {
+    if (tab.kind === 'tag') return 'Tag-Galerie · Ordner nach Gewicht';
+    if (tab.kind === 'artist') return 'Künstler · alle Ordner nach Gewicht';
+    return tab.mode === 'image'
+      ? `${this.ariaLabel(tab)} · ${tab.positionText}`
+      : `${tab.records.length} Bilder`;
+  }
+
+  /** Vollbild: aktuelles Bild. Galerie: Mosaik der ersten Bilder (bei zu wenigen nur das erste).
+   *  Tag- und Künstler-Tabs haben keine Bildvorschau. */
+  previewThumbs(tab: AppTab): string[] {
+    if (tab.kind !== 'folder') return [];
+    const records =
+      tab.mode === 'image'
+        ? [tab.records[tab.currentIndex]]
+        : tab.records.length >= MOSAIC_SIZE
+          ? tab.records.slice(0, MOSAIC_SIZE)
+          : tab.records.slice(0, 1);
+    return records.filter(Boolean).map((r) => this.databaseService.imageUrl(r.contentHash, true));
+  }
+
+  onTabEnter(event: MouseEvent, tab: AppTab | null): void {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const show = () => {
+      this.preview = {
+        tab,
+        left: Math.min(rect.left, window.innerWidth - PREVIEW_WIDTH - PREVIEW_MARGIN),
+        top: rect.bottom + 4,
+      };
+    };
+    clearTimeout(this.previewTimer);
+    if (this.preview) {
+      show();
+    } else {
+      this.previewTimer = setTimeout(show, PREVIEW_DELAY_MS);
+    }
+  }
+
+  private isTop(tag: string): boolean {
+    return tag.toLowerCase() === TOP_TAG;
+  }
+
+  /** Beim Verlassen der Leiste oder bei einem Klick verschwindet die Vorschau */
+  hidePreview(): void {
+    clearTimeout(this.previewTimer);
+    this.preview = null;
+  }
+
+  closeTab(event: MouseEvent, tab: AppTab): void {
+    event.stopPropagation();
+    this.tabService.close(tab);
+  }
+
+}

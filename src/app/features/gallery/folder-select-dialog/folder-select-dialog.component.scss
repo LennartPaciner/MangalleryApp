@@ -1,0 +1,59 @@
+/* ---- Vorschläge mit Titelbild und Tags ---- */
+
+.folder-option {
+  min-height: 72px;
+}
+
+.folder-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.folder-cover {
+  flex-shrink: 0;
+  width: 44px;
+  height: 60px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.folder-cover.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mat-sys-surface-container-high);
+  opacity: 0.6;
+}
+
+.folder-text {
+  min-width: 0;
+}
+
+.folder-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-count {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.folder-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 18px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}

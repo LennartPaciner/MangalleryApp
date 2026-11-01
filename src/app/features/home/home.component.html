@@ -1,0 +1,26 @@
+<div class="gallery-page">
+  <div class="gallery-page-header">
+    <h2><mat-icon>shuffle</mat-icon> Zufällige Galerien</h2>
+    <button mat-stroked-button [disabled]="loading" (click)="shuffle()">
+      <mat-icon>refresh</mat-icon>
+      Neu mischen
+    </button>
+  </div>
+
+  @if (folders.length > 0) {
+    <div class="folder-grid">
+      @for (folder of folders; track folder.artist + "/" + folder.title) {
+        <app-folder-tile
+          [folder]="folder"
+          (click)="open(folder)"
+          (appMiddleClick)="openInBackground(folder)"
+        />
+      }
+    </div>
+  } @else if (loaded) {
+    <p class="view-hint">
+      Noch keine Ordner mit Tags in der Datenbank. Über „Import“ einen Ordner einlesen
+      und mit mindestens einem Tag speichern.
+    </p>
+  }
+</div>

@@ -1,0 +1,29 @@
+<div class="gallery-page">
+  <div class="gallery-page-header">
+    <h2>
+      <mat-icon>person</mat-icon> {{ artist }}
+      @if (loaded) {
+        <span class="folder-count">{{ folders.length }} Ordner</span>
+      }
+    </h2>
+  </div>
+  <p class="sort-hint">Alle Ordner des Künstlers, sortiert nach dem höchsten Tag-Gewicht des Ordners</p>
+
+  @if (!loaded) {
+    <app-loading-hint>Ordner von {{ artist }} werden geladen…</app-loading-hint>
+  } @else if (folders.length > 0) {
+    <div class="folder-grid">
+      @for (folder of folders; track folder.artist + "/" + folder.title) {
+        <app-folder-tile
+          [folder]="folder"
+          [showWeight]="true"
+          weightHint="Höchstes Tag-Gewicht dieses Ordners"
+          (click)="open(folder)"
+          (appMiddleClick)="openInBackground(folder)"
+        />
+      }
+    </div>
+  } @else {
+    <p class="view-hint">Keine Ordner von {{ artist }} in der Datenbank.</p>
+  }
+</div>

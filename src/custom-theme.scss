@@ -2,11 +2,13 @@
 // For more information: https://material.angular.dev/guide/theming
 @use "@angular/material" as mat;
 
+// Ein Theme für beide Modi: Material erzeugt light-dark()-Werte,
+// die Klasse .dark-mode schaltet nur das color-scheme um.
 html {
+  color-scheme: light;
   @include mat.theme(
     (
       color: (
-        theme-type: light,
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
@@ -18,26 +20,12 @@ html {
   & {
     --mat-sidenav-content-background-color: #f2efe9;
     --mat-sidenav-container-background-color: #e8e4dd;
-    background-color: #f2efe9;
+    background-color: var(--mat-sidenav-content-background-color);
   }
 }
 
 html.dark-mode {
-  @include mat.theme(
-    (
-      color: (
-        theme-type: dark,
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
-      ),
-      typography: Roboto,
-      density: 0,
-    )
-  );
-
-  & {
-    --mat-sidenav-content-background-color: #2b2b2b;
-    --mat-sidenav-container-background-color: #242424;
-    background-color: #2b2b2b;
-  }
+  color-scheme: dark;
+  --mat-sidenav-content-background-color: #2b2b2b;
+  --mat-sidenav-container-background-color: #242424;
 }

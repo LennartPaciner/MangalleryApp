@@ -1,0 +1,78 @@
+/* Karten, Überschriften und Hinweise: globale .card-page / .card / .card-hint */
+.info-page {
+  max-width: 720px;
+}
+
+.info-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 24px;
+  margin: 0;
+
+  dt {
+    opacity: 0.7;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.path {
+  word-break: break-all;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.card-hint {
+  margin: 0 0 8px;
+}
+
+.artist-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  th {
+    font-weight: 500;
+    opacity: 0.7;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.danger-zone {
+  border-color: var(--mat-sys-error);
+
+  h2 {
+    color: var(--mat-sys-error);
+  }
+}
+
+.unlock-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  mat-icon {
+    opacity: 0.7;
+  }
+}
+
+.unlock-slider {
+  flex: 1;
+  --mat-slider-handle-color: var(--mat-sys-error);
+  --mat-slider-focus-handle-color: var(--mat-sys-error);
+  --mat-slider-hover-handle-color: var(--mat-sys-error);
+  --mat-slider-active-track-color: var(--mat-sys-error);
+  --mat-slider-ripple-color: var(--mat-sys-error);
+}

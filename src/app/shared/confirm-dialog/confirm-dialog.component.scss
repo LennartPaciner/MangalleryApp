@@ -1,0 +1,9 @@
+mat-dialog-content {
+  min-width: 340px;
+  max-width: 480px;
+}
+
+.confirm-button {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}

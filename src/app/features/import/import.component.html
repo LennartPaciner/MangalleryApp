@@ -1,20 +1,28 @@
-<div class="import-view">
-  @if (imageSrcs.length > 0) {
-    <div class="title-image" (click)="openFullscreen(imageSrcs[0])">
-      <img [src]="imageSrcs[0]" alt="Titelbild" />
-      @if (imageSrcs.length > 1) {
-        <span class="image-count">{{ imageSrcs.length }} Bilder</span>
+<div class="image-view-page">
+  @if (loadProgress; as p) {
+    <app-loading-hint [progress]="p.total ? (p.done / p.total) * 100 : null">
+      „{{ p.folderName }}“ wird eingelesen…
+      @if (p.total !== null) {
+        <br />{{ p.done }} / {{ p.total }} Bilder
       }
+    </app-loading-hint>
+  } @else if (images.length > 0) {
+    <div class="title-image" (click)="openFullscreen(0)">
+      <img [src]="images[0].src" [alt]="images[0].name" />
+      <div class="title-info">
+        <span class="title-name">{{ folderName }}</span>
+        <span class="title-count">{{ images.length }} Bilder</span>
+      </div>
     </div>
     <div class="image-grid">
-      @for (src of imageSrcs; track src) {
-        <div class="image-tile" (click)="openFullscreen(src)">
-          <img [src]="src" alt="Bild" loading="lazy" />
+      @for (image of images; track image.src; let i = $index) {
+        <div class="image-tile" (click)="openFullscreen(i)">
+          <img [src]="image.src" [alt]="image.name" loading="lazy" />
         </div>
       }
     </div>
   } @else {
-    <p class="import-hint">
+    <p class="view-hint">
       Noch keine Bilder geladen – über den Button unten rechts einen Ordner
       auswählen. Die Bilder werden nur temporär angezeigt und können danach
       dauerhaft in der Datenbank gespeichert werden.
@@ -22,29 +30,30 @@
   }
 </div>
 
-@if (imageSrcs.length > 0) {
-  <!-- Temporär geladene Bilder dauerhaft in der Datenbank speichern -->
+@if (images.length > 0 && !loadProgress) {
+  <!-- Temporär geladene Bilder dauerhaft in der Datenbank speichern (Fortschritt: app-save-progress) -->
   <div class="save-overlay">
-    @if (saveMessage) {
-      <span class="save-message">{{ saveMessage }}</span>
-    }
     <button
       class="save-button"
-      [class.saving]="saveState === 'saving'"
-      [class.done]="saveState === 'done'"
-      [class.error]="saveState === 'error'"
-      [disabled]="saveState === 'saving'"
+      [class.done]="saveJob.state === 'done'"
+      [class.error]="saveJob.state === 'error'"
+      [disabled]="saveJob.saving"
       (click)="saveAllToDb()"
       title="Alle Bilder dauerhaft in der Datenbank speichern"
     >
-      @if (saveState === "idle") {
-        <mat-icon>save</mat-icon>
-      } @else if (saveState === "saving") {
-        <mat-icon class="spin">sync</mat-icon>
-      } @else if (saveState === "done") {
-        <mat-icon>check_circle</mat-icon>
-      } @else {
-        <mat-icon>error</mat-icon>
+      @switch (saveJob.state) {
+        @case ("saving") {
+          <mat-icon class="spin">sync</mat-icon>
+        }
+        @case ("done") {
+          <mat-icon>check_circle</mat-icon>
+        }
+        @case ("error") {
+          <mat-icon>error</mat-icon>
+        }
+        @default {
+          <mat-icon>save</mat-icon>
+        }
       }
     </button>
   </div>

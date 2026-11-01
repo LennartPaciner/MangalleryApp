@@ -1,0 +1,47 @@
+.save-error {
+  margin: 16px 0 0;
+  font-size: 14px;
+}
+
+/* ---- Gesetzte Tags mit Gewichtsregler ---- */
+
+.weight-list {
+  margin-top: 16px;
+}
+
+.weight-header,
+.weight-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 160px) 1fr 28px 40px;
+  align-items: center;
+  gap: 12px;
+}
+
+.weight-header {
+  font-size: 12px;
+  opacity: 0.6;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+  span:last-child {
+    grid-column: 2 / -1;
+  }
+}
+
+.tag-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weight-slider {
+  width: 100%;
+  min-width: 0;
+}
+
+.weight-value {
+  text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+

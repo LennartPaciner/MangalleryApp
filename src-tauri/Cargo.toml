@@ -24,7 +24,13 @@ log = "0.4"
 tauri = { version = "2.10.0", features = [] }
 tauri-plugin-log = "2"
 rusqlite = { version = "0.31", features = ["bundled"] }
-base64 = "0.22"
 sha2 = "0.10"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+webp = { version = "0.3", default-features = false }
+
+# Bildverarbeitung (Dekodieren, Skalieren, WebP) ist ohne Optimierung extrem langsam –
+# Abhängigkeiten daher auch im Dev-Build optimiert übersetzen
+[profile.dev.package."*"]
+opt-level = 3
