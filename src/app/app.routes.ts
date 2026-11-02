@@ -30,6 +30,12 @@ export const routes: Routes = [
       import('./features/tag-gallery/tag-gallery.component').then((m) => m.TagGalleryComponent),
   },
   {
+    // Tag-Suche aus der oberen Leiste: /search?tag=a&tag=b
+    path: 'search',
+    loadComponent: () =>
+      import('./features/search/search.component').then((m) => m.SearchComponent),
+  },
+  {
     path: 'tags',
     loadComponent: () =>
       import('./features/tags/tags.component').then((m) => m.TagsComponent),

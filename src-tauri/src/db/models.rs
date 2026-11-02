@@ -33,7 +33,8 @@ pub struct FolderSummary {
     pub image_count: i64,
     /// Inhalts-Hash des ersten Bildes (natürliche Sortierung, wie in der Galerie)
     pub cover_hash: Option<String>,
-    /// Gewicht des abgefragten Tags (nur in der Tag-Galerie gesetzt)
+    /// Gewicht des abgefragten Tags (Tag-Galerie), des stärksten Tags (Künstler-Galerie) oder
+    /// Summe der gesuchten Tags (Tag-Suche)
     pub weight: Option<i64>,
 }
 

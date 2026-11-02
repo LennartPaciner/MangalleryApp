@@ -1,6 +1,6 @@
 //! Ordner: Übersichten mit Titelbild, Tag-Galerie (Reihenfolge nach Gewicht), Löschen
 
-use rusqlite::{params, Connection, Result, Row};
+use rusqlite::{params, Connection, OptionalExtension, Result, Row};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
@@ -109,6 +109,52 @@ pub fn tagged(
     fill_details(conn, &mut folders)?;
 
     Ok(TaggedFolders { folders, total, tag_total })
+}
+
+/// Tag-Suche: Ordner, die alle Tags aus `tags` haben (weitere sind erlaubt), seitenweise nach der
+/// Summe der Gewichte dieser Tags – höchste zuerst, bei gleicher Summe nach Künstler und Titel.
+/// `weight` ist die Summe. Gibt es einen der Tags nicht, passt kein Ordner.
+pub fn with_all_tags(conn: &Connection, tags: &[String], offset: i64, limit: i64) -> Result<TaggedFolders> {
+    let none = || TaggedFolders { folders: Vec::new(), total: 0, tag_total: 0 };
+    // Namen vergleicht die Datenbank ohne Groß-/Kleinschreibung; doppelte zählen einmal
+    let mut ids: Vec<i64> = Vec::new();
+    for name in tags {
+        let id = conn
+            .query_row("SELECT id FROM tags WHERE name = ?1", params![name], |row| row.get(0))
+            .optional()?;
+        match id {
+            Some(id) if !ids.contains(&id) => ids.push(id),
+            Some(_) => {}
+            None => return Ok(none()),
+        }
+    }
+    if ids.is_empty() {
+        return Ok(none());
+    }
+
+    // Nur Zahlen aus der Datenbank, daher direkt im SQL
+    let id_list = ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+    let matching = format!(
+        "SELECT artist, title, SUM(weight) AS score FROM folder_tags \
+         WHERE tag_id IN ({id_list}) GROUP BY artist, title HAVING COUNT(*) = {}",
+        ids.len()
+    );
+    let total: i64 = conn.query_row(&format!("SELECT COUNT(*) FROM ({matching})"), [], |row| row.get(0))?;
+
+    let mut folders = conn
+        .prepare(&format!(
+            "SELECT m.artist, m.title, \
+                    (SELECT COUNT(*) FROM images i WHERE i.artist = m.artist AND i.title = m.title), \
+                    m.score \
+             FROM ({matching}) m \
+             ORDER BY m.score DESC, m.artist COLLATE NOCASE, m.title COLLATE NOCASE \
+             LIMIT ?1 OFFSET ?2"
+        ))?
+        .query_map(params![limit, offset], |row| summary_from_row(row, Some(row.get(3)?)))?
+        .collect::<Result<Vec<_>>>()?;
+    fill_details(conn, &mut folders)?;
+
+    Ok(TaggedFolders { folders, total, tag_total: total })
 }
 
 /// Bis zu `limit` zufällig gewählte Ordner, die mindestens einen Tag haben (für die Startseite),

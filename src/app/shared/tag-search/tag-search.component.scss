@@ -1,0 +1,61 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 560px;
+  min-width: 260px;
+  margin-left: 8px;
+}
+
+/* Feld wie eine Browser-Suchleiste: gewählte Tags als Chips, dahinter die Eingabe */
+.tag-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 2px 0 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 22px;
+  background: var(--mat-sys-surface-container-high);
+  font-size: 14px;
+  cursor: text;
+  overflow: hidden;
+}
+
+.tag-search:focus-within {
+  border-color: var(--mat-sys-primary);
+}
+
+/* Viele Tags scrollen waagrecht, die Eingabe bleibt sichtbar */
+.search-chips {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.search-chips ::ng-deep .mdc-evolution-chip-set__chips {
+  flex-wrap: nowrap;
+}
+
+.search-input {
+  flex: 1 1 100px;
+  min-width: 100px;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.search-button,
+.clear-button {
+  flex: none;
+}
+
+.option-count {
+  opacity: 0.6;
+}

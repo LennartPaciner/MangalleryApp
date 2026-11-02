@@ -35,7 +35,8 @@ pub fn all(conn: &Connection) -> Result<Vec<TagInfo>> {
 }
 
 /// Tags nach Anfangsbuchstabe und/oder Suchtext filtern und den Ausschnitt ab `offset` liefern
-/// (ohne `limit` alle Treffer). Die Suche ignoriert Groß-/Kleinschreibung.
+/// (ohne `limit` alle Treffer). Die Suche ignoriert Groß-/Kleinschreibung. Ohne Buchstabe
+/// („Alle“) stehen die meistgenutzten Tags oben, bei gleicher Anzahl alphabetisch.
 pub fn page(
     all: Vec<TagInfo>,
     letter: Option<&str>,
@@ -49,11 +50,15 @@ pub fn page(
     let all_count = all.len();
 
     let search = search.map(str::to_lowercase).filter(|s| !s.is_empty());
-    let matching: Vec<TagInfo> = all
+    let mut matching: Vec<TagInfo> = all
         .into_iter()
         .filter(|t| letter.map_or(true, |l| initial(&t.name).to_string() == l))
         .filter(|t| search.as_ref().map_or(true, |s| t.name.to_lowercase().contains(s.as_str())))
         .collect();
+    if letter.is_none() {
+        // Stabil: die alphabetische Reihenfolge aus `all` bleibt bei gleicher Anzahl erhalten
+        matching.sort_by(|a, b| b.folder_count.cmp(&a.folder_count));
+    }
     let total = matching.len();
     let tags = matching
         .into_iter()

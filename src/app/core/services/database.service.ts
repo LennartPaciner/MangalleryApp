@@ -29,7 +29,8 @@ export interface FolderSummary extends Folder {
   imageCount: number;
   /** Inhalts-Hash des ersten Bildes, wie es die Galerie zeigt */
   coverHash: string | null;
-  /** Gewicht des abgefragten Tags (nur in der Tag-Galerie gesetzt) */
+  /** Gewicht des abgefragten Tags (Tag-Galerie), des stärksten Tags (Künstler-Galerie) oder
+   *  Summe der gesuchten Tags (Tag-Suche) */
   weight: number | null;
 }
 
@@ -160,6 +161,12 @@ export class DatabaseService {
    *  ab `offset` höchstens `limit`, mit Titelbild und Gesamtzahlen */
   getTaggedFolders(tag: string, minWeight: number, offset: number, limit: number): Promise<FolderPage> {
     return invoke<FolderPage>('get_tagged_folders', { tag, minWeight, offset, limit });
+  }
+
+  /** Tag-Suche: Ordner mit allen `tags` (weitere erlaubt), höchste Summe ihrer Gewichte zuerst
+   *  (`weight` ist die Summe), ab `offset` höchstens `limit` */
+  searchFolders(tags: string[], offset: number, limit: number): Promise<FolderPage> {
+    return invoke<FolderPage>('search_folders', { tags, offset, limit });
   }
 
   /** Alle Ordner eines Künstlers unabhängig von den Tags; `weight` ist das des stärksten Tags,

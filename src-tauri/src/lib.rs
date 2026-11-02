@@ -71,6 +71,7 @@ pub fn run() {
             commands::get_tagged_folders,
             commands::get_random_folders,
             commands::get_artist_folders,
+            commands::search_folders,
             commands::move_tagged_folder,
             commands::get_tags,
             commands::get_tags_page,

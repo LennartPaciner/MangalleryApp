@@ -17,6 +17,7 @@ import { TabBarComponent } from './shared/tab-bar/tab-bar.component';
 import { SaveProgressComponent } from './shared/save-progress/save-progress.component';
 import { TagGalleryComponent } from './features/tag-gallery/tag-gallery.component';
 import { ArtistGalleryComponent } from './features/artist-gallery/artist-gallery.component';
+import { TagSearchComponent } from './shared/tag-search/tag-search.component';
 
 const DARK_MODE_KEY = 'darkMode';
 
@@ -26,6 +27,8 @@ const PAGES: { path: string; title: string; icon: string }[] = [
   { path: '/tag/', title: 'Tag-Galerie', icon: 'sell' },
   { path: '/import', title: 'Import', icon: 'add_box' },
   { path: '/tags', title: 'Tags', icon: 'sell' },
+  { path: '/search', title: 'Tag-Suche', icon: 'manage_search' },
+  { path: '/artists', title: 'Künstler', icon: 'person' },
   { path: '/info', title: 'Info', icon: 'info' },
   { path: '/fullscreen', title: 'Vollbild', icon: 'image' },
   { path: '/gallery', title: 'Galerie', icon: 'photo_library' },
@@ -48,6 +51,7 @@ const PAGES: { path: string; title: string; icon: string }[] = [
     TagGalleryComponent,
     ArtistGalleryComponent,
     SaveProgressComponent,
+    TagSearchComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',

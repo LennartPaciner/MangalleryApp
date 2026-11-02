@@ -7,7 +7,7 @@ import { FolderTileComponent } from '../../shared/folder-tile/folder-tile.compon
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
 
 /** So viele zufällige Ordner zeigt die Startseite höchstens */
-const RANDOM_COUNT = 20;
+const RANDOM_COUNT = 21;
 
 /** Startseite: zufällige Auswahl getaggter Ordner als Titelbilder.
  *  Ein Klick öffnet den Ordner in einem neuen Tab, erst dort werden seine Bilder geladen. */

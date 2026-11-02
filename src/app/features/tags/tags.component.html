@@ -105,8 +105,8 @@
         }
       </mat-chip-set>
       @if (remaining > 0) {
-        <button mat-stroked-button class="more-button" (click)="loadMore()">
-          Weitere {{ nextPageSize }} anzeigen (noch {{ remaining }})
+        <button mat-stroked-button class="more-button" (click)="loadAll()">
+          Alle {{ total }} anzeigen (noch {{ remaining }} weitere)
         </button>
       }
       <p class="card-hint">

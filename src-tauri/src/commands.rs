@@ -112,6 +112,18 @@ pub fn get_tagged_folders(
     with_db(&state, |conn| folders::tagged(conn, &tag, min_weight, offset, limit))
 }
 
+/// Tag-Suche: Ordner mit allen Tags aus `tags`, höchste Summe ihrer Gewichte zuerst,
+/// ab `offset` höchstens `limit`
+#[tauri::command]
+pub fn search_folders(
+    state: State<DbState>,
+    tags: Vec<String>,
+    offset: i64,
+    limit: i64,
+) -> Result<TaggedFolders, String> {
+    with_db(&state, |conn| folders::with_all_tags(conn, &tags, offset, limit))
+}
+
 /// Ordner in der Tag-Galerie per Drag & Drop verschieben: neues Gewicht und Platz direkt vor
 /// dem Ordner `before_artist`/`before_title` (ohne diesen am Ende der Gewichtsstufe)
 #[tauri::command]

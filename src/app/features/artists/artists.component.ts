@@ -11,7 +11,7 @@ import { TabService } from '../../core/services/tab.service';
 import { formatSize } from '../../core/utils/format.utils';
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
 
-/** „Alle“ zeigt zunächst so viele Künstler und lädt auf Wunsch jeweils so viele nach */
+/** „Alle“ zeigt zunächst so viele Künstler, auf Wunsch dann alle */
 const PAGE_SIZE = 10;
 /** Alphabet-Leiste; „#“ steht für Künstler, die nicht mit einem Buchstaben beginnen */
 const ALPHABET = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '#'];
@@ -49,33 +49,31 @@ export class ArtistsComponent implements OnInit {
   artists: ArtistStats[] = [];
   /** Künstler, die zum aktuellen Filter passen (Tabelle zeigt alle davon) */
   matching: ArtistStats[] = [];
+  /** Dieselben Künstler in der Reihenfolge der Chips */
+  private chipOrder: ArtistStats[] = [];
   /** Anfangsbuchstaben, zu denen es Künstler gibt */
   letters = new Set<string>();
   /** Gewählter Anfangsbuchstabe, null = alle */
   letter: string | null = null;
   search = '';
-  /** Bei „Alle“ ohne Suche angezeigte Anzahl Chips */
-  shown = PAGE_SIZE;
+  /** Bei „Alle“ wurden alle Künstler aufgeklappt; bleibt bis zum nächsten Filterwechsel */
+  showAll = false;
   loaded = false;
 
   private readonly databaseService = inject(DatabaseService);
   private readonly tabService = inject(TabService);
 
-  /** Angezeigte Chips: bei „Alle“ seitenweise, bei Buchstabe oder Suche alle Treffer */
+  /** Angezeigte Chips: bei „Alle“ zunächst nur die ersten, bei Buchstabe oder Suche alle Treffer */
   get chips(): ArtistStats[] {
-    return this.paged ? this.matching.slice(0, this.shown) : this.matching;
+    return this.paged ? this.chipOrder.slice(0, PAGE_SIZE) : this.chipOrder;
   }
 
   get remaining(): number {
     return this.matching.length - this.chips.length;
   }
 
-  get nextPageSize(): number {
-    return Math.min(PAGE_SIZE, this.remaining);
-  }
-
   private get paged(): boolean {
-    return this.letter === null && !this.search.trim();
+    return this.letter === null && !this.search.trim() && !this.showAll;
   }
 
   constructor() {
@@ -98,7 +96,7 @@ export class ArtistsComponent implements OnInit {
   selectLetter(letter: string | null): void {
     this.letter = letter;
     this.search = '';
-    this.shown = PAGE_SIZE;
+    this.showAll = false;
     this.applyFilter();
   }
 
@@ -106,11 +104,13 @@ export class ArtistsComponent implements OnInit {
   onSearch(value: string): void {
     this.search = value;
     this.letter = null;
+    this.showAll = false;
     this.applyFilter();
   }
 
-  loadMore(): void {
-    this.shown += PAGE_SIZE;
+  /** Alle übrigen Künstler auf einmal anzeigen */
+  loadAll(): void {
+    this.showAll = true;
   }
 
   openGallery(stats: ArtistStats): void {
@@ -129,5 +129,9 @@ export class ArtistsComponent implements OnInit {
         (this.letter === null || initial(a.artist) === this.letter) &&
         (!search || a.artist.toLowerCase().includes(search)),
     );
+    // Bei „Alle“ (auch mit Suche) die Künstler mit den meisten Ordnern zuerst – wie bei den Tags.
+    // Stabil: bei gleicher Anzahl bleibt die alphabetische Reihenfolge; die Tabelle bleibt alphabetisch.
+    this.chipOrder =
+      this.letter === null ? [...this.matching].sort((a, b) => b.titleCount - a.titleCount) : this.matching;
   }
 }

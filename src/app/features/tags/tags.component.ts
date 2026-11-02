@@ -13,7 +13,7 @@ import { TabService } from '../../core/services/tab.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
 
-/** „Alle“ zeigt zunächst so viele Tags und lädt auf Wunsch jeweils so viele nach */
+/** „Alle“ zeigt zunächst so viele Tags, auf Wunsch dann alle */
 const PAGE_SIZE = 10;
 /** Alphabet-Leiste; „#“ steht für Tags, die nicht mit einem Buchstaben beginnen */
 const ALPHABET = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '#'];
@@ -40,8 +40,10 @@ export class TagsComponent implements OnInit {
   readonly alphabet = ALPHABET;
   readonly topTagLimit = TOP_TAG_LIMIT;
 
-  /** Angezeigte Tags (bei „Alle“ seitenweise nachgeladen) */
+  /** Angezeigte Tags (bei „Alle“ zunächst nur die ersten) */
   tags: TagInfo[] = [];
+  /** Bei „Alle“ wurden alle Tags aufgeklappt; bleibt bis zum nächsten Filterwechsel */
+  showAll = false;
   /** Anzahl der Tags, die zum aktuellen Filter passen */
   total = 0;
   allCount = 0;
@@ -75,18 +77,14 @@ export class TagsComponent implements OnInit {
     return this.total - this.tags.length;
   }
 
-  get nextPageSize(): number {
-    return Math.min(PAGE_SIZE, this.remaining);
-  }
-
-  /** Nur „Alle“ ohne Suche wird seitenweise geladen; Buchstabe und Suche zeigen alle Treffer */
+  /** Nur „Alle“ ohne Suche wird gekürzt; Buchstabe und Suche zeigen alle Treffer */
   private get paged(): boolean {
-    return this.letter === null && !this.search.trim();
+    return this.letter === null && !this.search.trim() && !this.showAll;
   }
 
   constructor() {
     // Zuordnungen wurden anderswo geändert (z. B. „Tags bearbeiten“): Ordneranzahlen aktualisieren
-    this.databaseService.tagsChanged$.pipe(takeUntilDestroyed()).subscribe(() => this.load(true));
+    this.databaseService.tagsChanged$.pipe(takeUntilDestroyed()).subscribe(() => this.load());
   }
 
   async ngOnInit(): Promise<void> {
@@ -96,6 +94,7 @@ export class TagsComponent implements OnInit {
   selectLetter(letter: string | null): void {
     this.letter = letter;
     this.search = '';
+    this.showAll = false;
     this.load();
   }
 
@@ -103,19 +102,20 @@ export class TagsComponent implements OnInit {
   onSearch(value: string): void {
     this.search = value;
     this.letter = null;
+    this.showAll = false;
     this.load();
   }
 
-  /** Liste neu laden. `keepCount` behält bei „Alle“ die bereits geladene Anzahl (nach Änderungen). */
-  async load(keepCount = false): Promise<void> {
-    const limit = this.paged ? Math.max(PAGE_SIZE, keepCount ? this.tags.length : 0) : undefined;
-    const page = await this.fetch(0, limit);
+  /** Liste neu laden (auch nach Änderungen; aufgeklappt bleibt aufgeklappt) */
+  async load(): Promise<void> {
+    const page = await this.fetch(0, this.paged ? PAGE_SIZE : undefined);
     if (page) this.tags = page.tags;
   }
 
-  async loadMore(): Promise<void> {
-    const page = await this.fetch(this.tags.length, PAGE_SIZE);
-    if (page) this.tags = [...this.tags, ...page.tags];
+  /** Alle übrigen Tags auf einmal anzeigen */
+  async loadAll(): Promise<void> {
+    this.showAll = true;
+    await this.load();
   }
 
   async addTag(): Promise<void> {
@@ -127,7 +127,7 @@ export class TagsComponent implements OnInit {
       return;
     }
     this.newTag = '';
-    await this.load(true);
+    await this.load();
   }
 
   /** Fester Tag der Top-Galerien (Groß-/Kleinschreibung zählt nicht) */
@@ -227,7 +227,7 @@ export class TagsComponent implements OnInit {
       this.listMessage = String(err);
       ok = false;
     }
-    await this.load(true);
+    await this.load();
     return ok;
   }
 

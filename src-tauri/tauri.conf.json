@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "GalleryApp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "identifier": "com.angular-webapp",
   "build": {
     "frontendDist": "../dist/angular-webapp/browser",
