@@ -9,6 +9,7 @@ import { ImageViewService } from './core/services/image-view.service';
 import { GalleryStateService } from './core/services/gallery-state.service';
 import { TabService } from './core/services/tab.service';
 import { SaveJobService } from './core/services/save-job.service';
+import { DbLocationService } from './core/services/db-location.service';
 import { TOP_TAG } from './core/services/database.service';
 import { ImageViewComponent } from './features/image-view/image-view.component';
 import { GalleryGridComponent } from './features/gallery/gallery-grid/gallery-grid.component';
@@ -59,6 +60,7 @@ export class AppComponent implements OnInit {
   readonly saveJob = inject(SaveJobService);
   private readonly imageViewService = inject(ImageViewService);
   private readonly galleryState = inject(GalleryStateService);
+  private readonly dbLocation = inject(DbLocationService);
   private readonly router = inject(Router);
 
   get page(): (typeof PAGES)[number] {
@@ -73,6 +75,8 @@ export class AppComponent implements OnInit {
   ngOnInit(): void {
     this.darkMode = localStorage.getItem(DARK_MODE_KEY) === 'true';
     document.documentElement.classList.toggle('dark-mode', this.darkMode);
+    // Erster Start mit leerer Datenbank oder gewählter Ordner nicht erreichbar: Speicherort wählen
+    void this.dbLocation.checkAtStart();
   }
 
   openGalleryPicker(): void {

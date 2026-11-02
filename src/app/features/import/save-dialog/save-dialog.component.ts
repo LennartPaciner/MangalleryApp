@@ -21,10 +21,19 @@ import { FolderSummary } from '../../../core/services/database.service';
 export interface SaveDialogData {
   artist: string;
   title: string;
-  /** Vorhandene Ordner, um auf Ergänzen eines bestehenden Ordners hinzuweisen */
+  /** Vorhandene Ordner: Künstler-Vorschläge und Hinweis auf Ergänzen eines bestehenden Ordners */
   folders: FolderSummary[];
   /** Vorhandene Tags als Vorschläge */
   knownTags: string[];
+}
+
+/** Höchstzahl der Künstler-Vorschläge, damit die Liste bei vielen Künstlern schnell bleibt */
+const MAX_ARTIST_SUGGESTIONS = 50;
+
+/** Vorhandener Künstler mit Anzahl seiner Ordner */
+interface KnownArtist {
+  name: string;
+  folderCount: number;
 }
 
 export interface SaveDialogResult {
@@ -49,7 +58,7 @@ export interface SaveDialogResult {
   styleUrl: './save-dialog.component.scss',
 })
 export class SaveDialogComponent {
-  @ViewChild(MatAutocompleteTrigger) private tagAutocomplete!: MatAutocompleteTrigger;
+  @ViewChild('tagInput', { read: MatAutocompleteTrigger }) private tagAutocomplete!: MatAutocompleteTrigger;
 
   artist: string;
   title: string;
@@ -62,9 +71,18 @@ export class SaveDialogComponent {
   private readonly dialogRef =
     inject<MatDialogRef<SaveDialogComponent, SaveDialogResult>>(MatDialogRef);
 
+  /** Alle Künstler alphabetisch (Groß-/Kleinschreibung zählt, wie in der Datenbank) */
+  private readonly knownArtists: KnownArtist[];
+
   constructor() {
     this.artist = this.data.artist;
     this.title = this.data.title;
+
+    const counts = new Map<string, number>();
+    for (const f of this.data.folders) counts.set(f.artist, (counts.get(f.artist) ?? 0) + 1);
+    this.knownArtists = [...counts]
+      .map(([name, folderCount]) => ({ name, folderCount }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
   }
 
   get isValid(): boolean {
@@ -90,6 +108,27 @@ export class SaveDialogComponent {
     const artist = this.artist.trim();
     const title = this.title.trim();
     return this.data.folders.find((f) => f.artist === artist && f.title === title);
+  }
+
+  /** Vorhandene Künstler, die die Eingabe enthalten (ohne Groß-/Kleinschreibung), Treffer am
+   *  Anfang zuerst; erst ab dem ersten Zeichen, damit die Liste nicht schon beim Öffnen aufgeht.
+   *  Der exakt eingegebene Künstler fehlt, sonst bliebe die Liste nach der Auswahl offen. */
+  get suggestedArtists(): KnownArtist[] {
+    const input = this.artist.trim();
+    const q = input.toLowerCase();
+    if (!q) return [];
+    const matches = this.knownArtists.filter((a) => a.name !== input && a.name.toLowerCase().includes(q));
+    const prefix = matches.filter((a) => a.name.toLowerCase().startsWith(q));
+    const inner = matches.filter((a) => !a.name.toLowerCase().startsWith(q));
+    return [...prefix, ...inner].slice(0, MAX_ARTIST_SUGGESTIONS);
+  }
+
+  /** Vorhandener Künstler, der sich nur in Groß-/Kleinschreibung von der Eingabe unterscheidet –
+   *  die Eingabe würde sonst einen zweiten Künstler anlegen */
+  get artistCaseVariant(): string | undefined {
+    const input = this.artist.trim();
+    if (!input || this.knownArtists.some((a) => a.name === input)) return undefined;
+    return this.knownArtists.find((a) => a.name.toLowerCase() === input.toLowerCase())?.name;
   }
 
   /** Vorhandene Tags, die zur Eingabe passen und noch nicht gewählt sind */

@@ -1,8 +1,10 @@
 mod commands;
 mod db;
+mod disk;
 mod imaging;
+mod location;
 
-use commands::DbState;
+use commands::{DbState, LocationState};
 use std::sync::Mutex;
 use tauri::http::{header, Response};
 use tauri::Manager;
@@ -47,7 +49,7 @@ pub fn run() {
                 )?;
             }
 
-            // Datenbankpfad im App-Datenverzeichnis
+            // Im App-Datenverzeichnis liegen die Wahl des Speicherorts und standardmäßig die Datenbank
             let app_dir = app
                 .path()
                 .app_data_dir()
@@ -55,10 +57,11 @@ pub fn run() {
             std::fs::create_dir_all(&app_dir)
                 .expect("Konnte App-Datenverzeichnis nicht erstellen");
 
-            let db_path = app_dir.join("app.db");
-            let conn = db::open(&db_path).expect("Datenbank konnte nicht geöffnet werden");
+            let (conn, location) =
+                location::open_at_start(&app_dir).expect("Datenbank konnte nicht geöffnet werden");
 
             app.manage(DbState(Mutex::new(conn)));
+            app.manage(LocationState(Mutex::new(location)));
 
             Ok(())
         })
@@ -83,6 +86,11 @@ pub fn run() {
             commands::delete_folder,
             commands::get_db_info,
             commands::clear_database,
+            commands::export_database,
+            commands::import_database,
+            commands::get_db_location,
+            commands::set_db_location,
+            commands::move_database,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { moveItemInArray } from '@angular/cdk/drag-drop';
 import { DatabaseService, Folder, ImageRecord } from './database.service';
 import { GalleryImage, ImageSequence } from './image-view.service';
 
@@ -62,14 +63,35 @@ export type AppTab = ViewerTab | TagTab | ArtistTab;
  *  Alle Tabs bleiben im DOM, damit das Umschalten sofort geht. */
 @Injectable({ providedIn: 'root' })
 export class TabService {
+  /** Reihenfolge in der Tab-Leiste */
   tabs: AppTab[] = [];
   /** null = Hauptansicht */
   activeId: number | null = null;
 
   private readonly databaseService = inject(DatabaseService);
+  private contentTabsFor: AppTab[] | null = null;
+  private contentTabsCache: AppTab[] = [];
 
   get mainActive(): boolean {
     return this.activeId === null;
+  }
+
+  /** Tabs in Öffnungsreihenfolge für die Inhalte: Deren DOM bleibt beim Umsortieren der Leiste
+   *  stehen, Verschieben im DOM setzte sonst die Scrollpositionen zurück */
+  get contentTabs(): AppTab[] {
+    if (this.contentTabsFor !== this.tabs) {
+      this.contentTabsFor = this.tabs;
+      this.contentTabsCache = [...this.tabs].sort((a, b) => a.id - b.id);
+    }
+    return this.contentTabsCache;
+  }
+
+  /** Tab per Drag & Drop an eine andere Stelle der Leiste verschieben */
+  move(from: number, to: number): void {
+    if (from === to) return;
+    const tabs = [...this.tabs];
+    moveItemInArray(tabs, from, to);
+    this.tabs = tabs;
   }
 
   /** Bild `index` eines Ordners in einem neuen Tab öffnen – rechts angehängt, wie im Browser im Hintergrund */

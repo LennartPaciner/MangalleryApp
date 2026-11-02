@@ -134,9 +134,8 @@ export class GalleryGridComponent implements OnChanges, AfterViewInit {
     const saved = await firstValueFrom(dialogRef.afterClosed());
     if (!saved) return; // abgebrochen
 
-    const message = saved.length > 0
-      ? `Tags von „${folder.title}“ gespeichert: ${saved.join(', ')}`
-      : `Alle Tags von „${folder.title}“ entfernt`;
+    // Der Dialog speichert nur mit mindestens einem Tag
+    const message = `Tags von „${folder.title}“ gespeichert: ${saved.join(', ')}`;
     this.injector.get(MatSnackBar).open(message, 'OK', { duration: SNACKBAR_DURATION_MS });
   }
 

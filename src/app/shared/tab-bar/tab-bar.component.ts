@@ -1,4 +1,5 @@
 import { Component, Input, inject } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
 import { DatabaseService, TOP_TAG } from '../../core/services/database.service';
 import { AppTab, TabService } from '../../core/services/tab.service';
@@ -17,10 +18,11 @@ interface TabPreview {
   top: number;
 }
 
-/** Tab-Leiste wie im Browser: Hauptansicht plus Ordner-, Tag- und Künstler-Tabs, mit Vorschau beim Überfahren */
+/** Tab-Leiste wie im Browser: Hauptansicht plus Ordner-, Tag- und Künstler-Tabs, mit Vorschau beim
+ *  Überfahren. Die Tabs lassen sich per Drag & Drop umsortieren, die Hauptansicht bleibt vorn. */
 @Component({
   selector: 'app-tab-bar',
-  imports: [MatIconModule, MiddleClickDirective],
+  imports: [MatIconModule, MiddleClickDirective, CdkDropList, CdkDrag],
   templateUrl: './tab-bar.component.html',
   styleUrl: './tab-bar.component.scss',
 })
@@ -34,6 +36,8 @@ export class TabBarComponent {
 
   preview: TabPreview | null = null;
   private previewTimer?: ReturnType<typeof setTimeout>;
+  /** Während des Ziehens keine Vorschau */
+  private dragging = false;
 
   label(tab: AppTab): string {
     if (tab.kind === 'tag') return this.isTop(tab.tag) ? 'Top Galerien' : tab.tag;
@@ -45,6 +49,14 @@ export class TabBarComponent {
     if (tab.kind === 'tag') return this.isTop(tab.tag) ? 'star' : 'sell';
     if (tab.kind === 'artist') return 'person';
     return tab.mode === 'image' ? 'image' : 'photo_library';
+  }
+
+  /** Vorschaubild statt Icon bei Ordner-Tabs: im Vollbild das aktuelle Bild, in der Galerie
+   *  das Titelbild. Tag- und Künstler-Tabs behalten ihr Icon. */
+  thumb(tab: AppTab): string | null {
+    if (tab.kind !== 'folder') return null;
+    const record = tab.mode === 'image' ? tab.records[tab.currentIndex] : tab.records[0];
+    return record ? this.databaseService.imageUrl(record.contentHash, true) : null;
   }
 
   /** Vollständige Bezeichnung für Screenreader */
@@ -76,6 +88,7 @@ export class TabBarComponent {
   }
 
   onTabEnter(event: MouseEvent, tab: AppTab | null): void {
+    if (this.dragging) return;
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const show = () => {
       this.preview = {
@@ -100,6 +113,16 @@ export class TabBarComponent {
   hidePreview(): void {
     clearTimeout(this.previewTimer);
     this.preview = null;
+  }
+
+  onDragStarted(): void {
+    this.dragging = true;
+    this.hidePreview();
+  }
+
+  onDrop(event: CdkDragDrop<AppTab[]>): void {
+    this.dragging = false;
+    this.tabService.move(event.previousIndex, event.currentIndex);
   }
 
   closeTab(event: MouseEvent, tab: AppTab): void {

@@ -35,6 +35,11 @@ export const routes: Routes = [
       import('./features/tags/tags.component').then((m) => m.TagsComponent),
   },
   {
+    path: 'artists',
+    loadComponent: () =>
+      import('./features/artists/artists.component').then((m) => m.ArtistsComponent),
+  },
+  {
     path: 'info',
     loadComponent: () =>
       import('./features/info/info.component').then((m) => m.InfoComponent),

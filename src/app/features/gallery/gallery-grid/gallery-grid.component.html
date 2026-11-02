@@ -12,13 +12,13 @@
     </div>
   </div>
 
-  <!-- Klick öffnet die Galerie des Tags bzw. Künstlers in einem neuen Tab, Mittelklick im Hintergrund -->
-  <!-- Klick öffnet die Galerie des Tags bzw. Künstlers in einem neuen Tab, Mittelklick im Hintergrund -->
+  <!-- Klick öffnet die Galerie des Tags bzw. Künstlers in einem neuen Tab, Mittelklick im Hintergrund.
+       Die Spalte ist so hoch wie das Titelbild; viele Tags scrollen in sich, der Künstler bleibt sichtbar. -->
   <aside class="folder-meta">
-    <section>
+    <section class="tags-section">
       <h3>Tags</h3>
       @if (tags.length > 0) {
-        <mat-chip-set aria-label="Tags des Ordners">
+        <mat-chip-set class="tag-scroll" aria-label="Tags des Ordners">
           @for (tag of tags; track tag.name) {
             <mat-chip
               title="Alle Ordner mit diesem Tag in neuem Tab öffnen (Mittelklick: im Hintergrund)"
@@ -65,6 +65,7 @@
       (appMiddleClick)="openInTab.emit(i)"
     >
       <img [src]="thumbUrl(record)" [alt]="record.fileName" loading="lazy" />
+      <span class="tile-number">{{ i + 1 }}</span>
     </div>
   }
 </div>

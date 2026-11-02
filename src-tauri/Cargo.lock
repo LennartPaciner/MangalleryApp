@@ -103,6 +103,7 @@ dependencies = [
  "tauri-plugin-fs",
  "tauri-plugin-log",
  "webp",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

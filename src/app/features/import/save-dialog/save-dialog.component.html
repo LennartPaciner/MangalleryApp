@@ -5,7 +5,18 @@
   </p>
   <mat-form-field appearance="outline" class="full-width">
     <mat-label>Künstler</mat-label>
-    <input matInput [(ngModel)]="artist" required cdkFocusInitial />
+    <input matInput [(ngModel)]="artist" required cdkFocusInitial [matAutocomplete]="artistAuto" />
+    <mat-autocomplete #artistAuto="matAutocomplete" class="tall-autocomplete">
+      @for (known of suggestedArtists; track known.name) {
+        <mat-option [value]="known.name">
+          {{ known.name }}
+          <span class="option-count">({{ known.folderCount }} Ordner)</span>
+        </mat-option>
+      }
+    </mat-autocomplete>
+    @if (artistCaseVariant; as variant) {
+      <mat-hint class="error-text">„{{ variant }}“ gibt es bereits – so geschrieben wird ein eigener Künstler angelegt.</mat-hint>
+    }
   </mat-form-field>
   <mat-form-field appearance="outline" class="full-width">
     <mat-label>Titel</mat-label>

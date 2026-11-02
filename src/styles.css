@@ -66,7 +66,7 @@ body {
   max-height: min(480px, 50vh);
 }
 
-/* ---- Seiten aus Karten (Info, Tags); Breite legt die Seite fest ---- */
+/* ---- Seiten aus Karten (Info, Tags, Künstler); Breite legt die Seite fest ---- */
 
 .card-page {
   margin: 0 auto;
@@ -91,6 +91,49 @@ body {
 .card-hint {
   opacity: 0.7;
   font-size: 14px;
+}
+
+/* Filter nach Anfangsbuchstabe (Tags, Künstler); Buchstaben teilen sich die ganze Zeilenbreite */
+.alphabet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.letter {
+  flex: 1 0 36px;
+  height: 40px;
+  padding: 0 6px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.letter.all {
+  flex: 0 0 auto;
+  padding: 0 16px;
+}
+
+.letter:hover:not(:disabled) {
+  background: var(--mat-sys-surface-container-high);
+}
+
+.letter.active {
+  background: var(--mat-sys-primary);
+  border-color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.letter:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 
 /* ---- Seiten aus Titelbild-Kacheln (Startseite, Tag-Galerie) ---- */

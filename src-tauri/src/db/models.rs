@@ -114,3 +114,24 @@ pub struct DbInfo {
     pub file_size: i64,
     pub artists: Vec<ArtistStats>,
 }
+
+/// Schritt eines Exports oder Imports
+#[derive(serde::Serialize, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub enum TransferPhase {
+    /// Datenbank in die Exportdatei schreiben
+    Export,
+    /// Importdatei neben die Datenbank kopieren
+    Copy,
+    /// Importdatei prüfen (Dauer unbekannt)
+    Check,
+}
+
+/// Fortschritt von Export oder Import in Byte; `total == 0`, solange die Dauer unbekannt ist
+#[derive(serde::Serialize, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferProgress {
+    pub phase: TransferPhase,
+    pub done: u64,
+    pub total: u64,
+}

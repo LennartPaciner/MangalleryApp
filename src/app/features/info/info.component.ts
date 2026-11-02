@@ -1,40 +1,53 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSliderModule } from '@angular/material/slider';
 import { getName, getVersion } from '@tauri-apps/api/app';
-import { DatabaseService, DbInfo } from '../../core/services/database.service';
-import { GalleryStateService } from '../../core/services/gallery-state.service';
-import { ImageViewService } from '../../core/services/image-view.service';
-import { TabService } from '../../core/services/tab.service';
+import { open, save } from '@tauri-apps/plugin-dialog';
+import { DatabaseService, DbInfo, DbLocation } from '../../core/services/database.service';
+import { DbLocationService } from '../../core/services/db-location.service';
+import { SaveJobService } from '../../core/services/save-job.service';
+import { DbTransferService } from '../../core/services/db-transfer.service';
+import { formatSize } from '../../core/utils/format.utils';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { TransferProgressComponent } from '../../shared/transfer-progress/transfer-progress.component';
 
 /** Regler-Position, ab der das Leeren der Datenbank entsperrt ist */
 const UNLOCK_VALUE = 100;
 
-const SIZE_UNITS = ['B', 'kB', 'MB', 'GB'];
+/** Dateifilter für Export und Import */
+const DB_FILTERS = [{ name: 'Galerie-Datenbank', extensions: ['db'] }];
 
-/** Informationen über Anwendung und Datenbank, inkl. Leeren der gesamten Datenbank */
+/** Informationen über Anwendung und Datenbank, inkl. Wechsel des Speicherorts, Export/Import für
+ *  den Umzug auf ein anderes Gerät und Leeren der gesamten Datenbank */
 @Component({
   selector: 'app-info',
-  imports: [FormsModule, MatIconModule, MatSliderModule],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatSliderModule, TransferProgressComponent],
   templateUrl: './info.component.html',
   styleUrl: './info.component.scss',
 })
 export class InfoComponent implements OnInit {
   info: DbInfo | null = null;
+  location: DbLocation | null = null;
+  /** Ergebnis des letzten Wechsels des Speicherorts */
+  locationMessage = '';
   appName = '';
   appVersion = '';
   slide = 0;
   clearing = false;
   message = '';
 
+  /** Export und Import laufen im Service weiter, auch wenn die Seite verlassen wird */
+  readonly transfer = inject(DbTransferService);
+  /** Während Bilder gespeichert werden, darf die Datenbank nicht umziehen */
+  readonly saveJob = inject(SaveJobService);
+  readonly formatSize = formatSize;
+
   private readonly databaseService = inject(DatabaseService);
-  private readonly galleryState = inject(GalleryStateService);
-  private readonly imageViewService = inject(ImageViewService);
-  private readonly tabService = inject(TabService);
+  private readonly dbLocation = inject(DbLocationService);
   private readonly dialog = inject(MatDialog);
 
   get totalTitles(): number {
@@ -49,13 +62,30 @@ export class InfoComponent implements OnInit {
     return (this.info?.artists.length ?? 0) > 0;
   }
 
+  /** Export, Import oder Leeren läuft – dann keine weitere Aktion starten */
+  get busy(): boolean {
+    return this.clearing || this.transfer.running;
+  }
+
   async ngOnInit(): Promise<void> {
     [this.appName, this.appVersion] = await Promise.all([getName(), getVersion()]);
     await this.loadInfo();
   }
 
   async loadInfo(): Promise<void> {
-    this.info = await this.databaseService.getDbInfo();
+    [this.info, this.location] = await Promise.all([
+      this.databaseService.getDbInfo(),
+      this.databaseService.getDbLocation(),
+    ]);
+  }
+
+  /** Datenbank in einen anderen Ordner verschieben; leer auch einen bisherigen wieder einbinden */
+  async changeLocation(): Promise<void> {
+    if (!this.location) return;
+    const location = await this.dbLocation.choose(this.location);
+    if (!location) return;
+    this.locationMessage = `Die Datenbank liegt jetzt in ${location.dir}.`;
+    await this.loadInfo();
   }
 
   /** Beim Loslassen: nur ganz rechts geht es weiter zur Rückfrage, der Regler springt immer zurück */
@@ -81,11 +111,7 @@ export class InfoComponent implements OnInit {
     this.message = '';
     try {
       await this.databaseService.clearDatabase();
-      // Galerie zeigt sonst noch den gelöschten Ordner
-      this.galleryState.records = [];
-      this.galleryState.folder = null;
-      if (this.imageViewService.source === 'db') this.imageViewService.clear();
-      this.tabService.closeAll();
+      this.transfer.resetViews();
       this.message = 'Die Datenbank wurde geleert.';
     } catch (err) {
       this.message = `Fehler: ${err instanceof Error ? err.message : String(err)}`;
@@ -96,15 +122,44 @@ export class InfoComponent implements OnInit {
     }
   }
 
-  /** Bytegröße mit metrischen Präfixen (1 kB = 1000 B) */
-  formatSize(bytes: number): string {
-    let value = bytes;
-    let unit = 0;
-    while (value >= 1000 && unit < SIZE_UNITS.length - 1) {
-      value /= 1000;
-      unit++;
+  /** Gesamten Inhalt in eine Datei schreiben, die auf einem anderen Gerät importiert werden kann */
+  async exportDb(): Promise<void> {
+    const path = await save({
+      title: 'Datenbank exportieren',
+      defaultPath: `galerie-${this.today()}.db`,
+      filters: DB_FILTERS,
+    });
+    if (path) await this.transfer.exportTo(path);
+  }
+
+  /** Datenbank durch einen Export (z. B. vom alten Gerät) ersetzen; bei vorhandenen Daten mit Rückfrage */
+  async importDb(): Promise<void> {
+    const path = await open({ title: 'Datenbank importieren', multiple: false, filters: DB_FILTERS });
+    if (!path) return;
+
+    if (this.hasData) {
+      const dialogRef = this.dialog.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+        ConfirmDialogComponent,
+        {
+          data: {
+            title: 'Datenbank importieren',
+            message: `Die aktuellen ${this.info?.artists.length} Künstler mit ${this.totalTitles} Titeln und ${this.totalImages} Bildern werden vollständig durch den Inhalt der Datei ersetzt.`,
+            hint: 'Wer den aktuellen Stand behalten will, exportiert ihn vorher.',
+            confirmLabel: 'Ersetzen',
+          },
+        },
+      );
+      if (!(await firstValueFrom(dialogRef.afterClosed()))) return;
     }
-    const digits = unit >= 2 ? 1 : 0;
-    return `${value.toLocaleString('de-DE', { maximumFractionDigits: digits })} ${SIZE_UNITS[unit]}`;
+
+    await this.transfer.importFrom(path);
+    await this.loadInfo();
+  }
+
+  /** Heutiges Datum als JJJJ-MM-TT für den Dateinamen */
+  private today(): string {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 }

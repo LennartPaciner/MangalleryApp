@@ -5,6 +5,13 @@ use rusqlite::{Connection, Result};
 
 use super::{DEFAULT_TAG_WEIGHT, TOP_TAG, TOP_TAG_LIMIT};
 
+/// Aktuelle Schema-Version (Stand nach `migrate`); bei jedem neuen Migrationsschritt mitziehen.
+/// Der Import lehnt Dateien mit höherer Version ab, da diese App deren Schema nicht kennt.
+pub const VERSION: i32 = 10;
+
+/// Älteste Version, deren Daten `migrate` übernimmt (davor werden die Tabellen neu angelegt)
+pub const MIN_KEPT_VERSION: i32 = 5;
+
 /// Tags als eigene Tabelle, Ordner verweisen per Fremdschlüssel darauf (Stand Version 6;
 /// Gewicht und Position kommen später dazu). Groß-/Kleinschreibung zählt bei Tags nicht.
 const TAG_TABLES: &str = "
@@ -59,7 +66,7 @@ fn top_tag_triggers() -> String {
 pub fn migrate(conn: &Connection) -> Result<()> {
     let version: i32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
 
-    if version < 5 {
+    if version < MIN_KEPT_VERSION {
         create_base_tables(conn)?;
     }
     if version < 6 {
@@ -136,6 +143,11 @@ pub fn migrate(conn: &Connection) -> Result<()> {
             ",
         )?;
     }
+    debug_assert_eq!(
+        conn.query_row("PRAGMA user_version", [], |row| row.get::<_, i32>(0))?,
+        VERSION,
+        "schema::VERSION passt nicht zum letzten Migrationsschritt"
+    );
     Ok(())
 }
 

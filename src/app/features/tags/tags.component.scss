@@ -33,46 +33,7 @@
   margin-left: 4px;
 }
 
-.alphabet {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 16px;
-}
-
-.letter {
-  min-width: 32px;
-  height: 32px;
-  padding: 0 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.letter.all {
-  padding: 0 12px;
-}
-
-.letter:hover:not(:disabled) {
-  background: var(--mat-sys-surface-container-high);
-}
-
-.letter.active {
-  background: var(--mat-sys-primary);
-  border-color: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-}
-
-.letter:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
+/* Alphabet-Leiste: globale .alphabet / .letter (auch auf der Künstler-Seite) */
 
 mat-chip {
   cursor: pointer;

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
 import { InvokeArgs, convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { compareFileNames } from '../utils/image-file.utils';
 import { GalleryImage } from './image-view.service';
 
@@ -102,6 +103,34 @@ export interface DbInfo {
   /** Größe der Datenbankdatei in Byte */
   fileSize: number;
   artists: ArtistStats[];
+}
+
+/** Fortschritt von Export oder Import in Byte; `total` ist 0, solange die Dauer unbekannt ist
+ *  (export: Datei schreiben, copy: Importdatei einlesen, check: Importdatei prüfen) */
+export interface TransferProgress {
+  phase: 'export' | 'copy' | 'check';
+  done: number;
+  total: number;
+}
+
+const TRANSFER_PROGRESS_EVENT = 'db-transfer-progress';
+
+/** Speicherort der Datenbank */
+export interface DbLocation {
+  /** Datei der laufenden Datenbank */
+  path: string;
+  /** Ordner der laufenden Datenbank */
+  dir: string;
+  /** Standardordner (App-Datenverzeichnis) */
+  defaultDir: string;
+  /** Der Speicherort wurde schon festgelegt */
+  chosen: boolean;
+  /** Keine Ordner und keine eigenen Tags */
+  isEmpty: boolean;
+  /** Größe der Datenbankdatei in Byte */
+  fileSize: number;
+  /** Gewählter Ordner, der beim Start nicht erreichbar war (die App nutzt dann den Standardordner) */
+  unavailable: string | null;
 }
 
 export interface SaveResult {
@@ -228,6 +257,48 @@ export class DatabaseService {
   /** Gesamte Datenbank leeren (alle Ordner, Bilder und Tags) */
   clearDatabase(): Promise<void> {
     return this.changeTags<void>('clear_database');
+  }
+
+  /** Gesamten Inhalt als eigenständige Datei nach `path` exportieren; liefert deren Größe in Byte.
+   *  `onProgress` läuft außerhalb der Angular-Zone (Tauri-Event). */
+  exportDatabase(path: string, onProgress: (p: TransferProgress) => void): Promise<number> {
+    return this.withTransferProgress(onProgress, () => invoke<number>('export_database', { path }));
+  }
+
+  /** Datenbank vollständig durch die Datei an `path` ersetzen (Export von einem anderen Gerät).
+   *  `onProgress` läuft außerhalb der Angular-Zone (Tauri-Event). */
+  importDatabase(path: string, onProgress: (p: TransferProgress) => void): Promise<void> {
+    return this.withTransferProgress(onProgress, () => this.changeTags<void>('import_database', { path }));
+  }
+
+  /** Speicherort der Datenbank und ob er beim Start abgefragt werden muss */
+  getDbLocation(): Promise<DbLocation> {
+    return invoke<DbLocation>('get_db_location');
+  }
+
+  /** Datenbank in den Ordner `dir` legen (null = Standardordner), solange sie leer ist;
+   *  eine dort vorhandene Datenbank der App wird übernommen */
+  setDbLocation(dir: string | null): Promise<DbLocation> {
+    return this.changeTags<DbLocation>('set_db_location', { dir });
+  }
+
+  /** Datenbank samt Inhalt in den Ordner `dir` verschieben (null = Standardordner); am alten Ort
+   *  wird sie danach gelöscht. `onProgress` läuft außerhalb der Angular-Zone (Tauri-Event). */
+  moveDatabase(dir: string | null, onProgress: (p: TransferProgress) => void): Promise<DbLocation> {
+    return this.withTransferProgress(onProgress, () => invoke<DbLocation>('move_database', { dir }));
+  }
+
+  /** Fortschritts-Events des Backends weiterreichen, solange `run` läuft */
+  private async withTransferProgress<T>(
+    onProgress: (p: TransferProgress) => void,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    const unlisten = await listen<TransferProgress>(TRANSFER_PROGRESS_EVENT, (e) => onProgress(e.payload));
+    try {
+      return await run();
+    } finally {
+      unlisten();
+    }
   }
 
   /** Befehl ausführen, der Tags oder Tag-Zuordnungen ändert, und danach `tagsChanged$` melden */

@@ -40,6 +40,7 @@ interface WeightedTag {
 
 /** Tags eines Ordners bearbeiten: vorhandene Tags hinzufügen oder entfernen und je Tag ein
  *  Gewicht von 1–10 vergeben. Neue Tags werden nur auf der Tags-Seite angelegt.
+ *  Mindestens ein Tag muss bleiben, sonst wird das Speichern blockiert.
  *  Speichert selbst und bleibt bei einem Fehler offen (z. B. Top-Tag bereits 1000 Ordnern
  *  zugeordnet); schließt nach Erfolg mit den Namen der gespeicherten Tags. */
 @Component({
@@ -117,7 +118,12 @@ export class FolderTagsDialogComponent {
     this.dialogRef.close();
   }
 
+  /** Ein Ordner behält immer mindestens einen Tag: ohne Tags wird nicht gespeichert */
   async save(): Promise<void> {
+    if (this.assigned.length === 0) {
+      this.error = 'Ein Ordner braucht mindestens einen Tag – den letzten Tag nicht entfernen oder einen anderen hinzufügen.';
+      return;
+    }
     this.saving = true;
     this.error = '';
     try {
@@ -141,5 +147,6 @@ export class FolderTagsDialogComponent {
   private add(tag: TagInfo): void {
     if (!this.isAssigned(tag)) this.assigned = [...this.assigned, { tag, weight: DEFAULT_TAG_WEIGHT }];
     this.query = '';
+    this.error = '';
   }
 }

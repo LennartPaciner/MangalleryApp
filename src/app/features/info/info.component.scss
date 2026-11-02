@@ -28,26 +28,35 @@
   margin: 0 0 8px;
 }
 
-.artist-table {
-  width: 100%;
-  border-collapse: collapse;
+.location-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 16px;
 
-  th,
-  td {
-    padding: 8px;
-    text-align: left;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  .card-hint {
+    margin: 0;
   }
+}
 
-  th {
-    font-weight: 500;
-    opacity: 0.7;
-  }
+.transfer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 
-  .num {
-    text-align: right;
-    white-space: nowrap;
-  }
+.transfer-status {
+  margin: 12px 0 0;
+}
+
+.transfer-progress {
+  margin-top: 16px;
+}
+
+/* Meldung enthält den Dateipfad */
+.path-message {
+  word-break: break-all;
 }
 
 .danger-zone {

@@ -2,14 +2,20 @@
 
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 
 use crate::db::{self, folders, images, models::*, tags};
 use crate::imaging;
+use crate::location::{self, DbLocation, Location};
 
 /// Zustand der Anwendung: thread-safe Datenbankverbindung
 pub struct DbState(pub Mutex<Connection>);
+
+/// Speicherort der Datenbank; immer nach `DbState` sperren
+pub struct LocationState(pub Mutex<Location>);
 
 /// Datenbank sperren, `f` ausführen und Fehler als Text ans Frontend geben
 fn with_db<T>(
@@ -223,4 +229,103 @@ pub fn get_db_info(state: State<DbState>) -> Result<DbInfo, String> {
 #[tauri::command(async)]
 pub fn clear_database(state: State<'_, DbState>) -> Result<(), String> {
     with_db(&state, db::clear)
+}
+
+/// Event mit dem Fortschritt von Export und Import (`TransferProgress`)
+const TRANSFER_PROGRESS_EVENT: &str = "db-transfer-progress";
+
+/// Läuft gerade ein Export, Import oder Umzug? Gleichzeitig würden sie sich die Datei streitig machen.
+static TRANSFER_RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Belegt `TRANSFER_RUNNING` bis zum Ende des Befehls, auch bei Fehlern
+struct TransferGuard;
+
+impl TransferGuard {
+    fn acquire() -> Result<Self, String> {
+        if TRANSFER_RUNNING.swap(true, Ordering::SeqCst) {
+            Err("Es läuft bereits ein Export, Import oder Umzug der Datenbank.".into())
+        } else {
+            Ok(TransferGuard)
+        }
+    }
+}
+
+impl Drop for TransferGuard {
+    fn drop(&mut self) {
+        TRANSFER_RUNNING.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Pfad der laufenden Datenbank (Sperre nur kurz zum Auslesen)
+fn database_path(state: &DbState) -> Result<PathBuf, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    conn.path()
+        .map(PathBuf::from)
+        .ok_or_else(|| "Speicherort der Datenbank unbekannt".into())
+}
+
+/// Gesamten Inhalt als eigenständige Datei nach `path` exportieren; liefert deren Größe in Byte.
+/// Liest über eine eigene Verbindung, die App bleibt währenddessen benutzbar.
+#[tauri::command(async)]
+pub fn export_database(app: AppHandle, state: State<'_, DbState>, path: String) -> Result<u64, String> {
+    let _guard = TransferGuard::acquire()?;
+    let db_path = database_path(&state)?;
+    db::export(&db_path, Path::new(&path), |p| {
+        let _ = app.emit(TRANSFER_PROGRESS_EVENT, p);
+    })
+}
+
+/// Datenbank vollständig durch die Datei an `path` ersetzen (Export von einem anderen Gerät).
+/// Kopieren und Prüfen laufen ohne Sperre; gesperrt ist die App nur beim Austausch der Datei.
+#[tauri::command(async)]
+pub fn import_database(app: AppHandle, state: State<'_, DbState>, path: String) -> Result<(), String> {
+    let _guard = TransferGuard::acquire()?;
+    let db_path = database_path(&state)?;
+    let incoming = db::prepare_import(&db_path, Path::new(&path), |p| {
+        let _ = app.emit(TRANSFER_PROGRESS_EVENT, p);
+    })?;
+    let mut conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::replace(&mut conn, &incoming)
+}
+
+/// Speicherort der Datenbank und ob das Frontend beim Start danach fragen muss
+#[tauri::command]
+pub fn get_db_location(state: State<DbState>, location: State<LocationState>) -> Result<DbLocation, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    let location = location.0.lock().map_err(|e| e.to_string())?;
+    location::describe(&conn, &location)
+}
+
+/// Datenbank in den Ordner `dir` legen (ohne `dir` ins App-Datenverzeichnis), solange sie leer
+/// ist; eine dort vorhandene Datenbank der App wird übernommen
+#[tauri::command(async)]
+pub fn set_db_location(
+    state: State<'_, DbState>,
+    location: State<'_, LocationState>,
+    dir: Option<String>,
+) -> Result<DbLocation, String> {
+    let _guard = TransferGuard::acquire()?;
+    let mut conn = state.0.lock().map_err(|e| e.to_string())?;
+    let mut location = location.0.lock().map_err(|e| e.to_string())?;
+    location::choose(&mut conn, &mut location, dir.as_deref().map(Path::new))?;
+    location::describe(&conn, &location)
+}
+
+/// Datenbank samt Inhalt in den Ordner `dir` verschieben (ohne `dir` ins App-Datenverzeichnis);
+/// am alten Ort wird sie danach gelöscht. Meldet beim Kopieren auf ein anderes Laufwerk den
+/// Fortschritt wie der Export.
+#[tauri::command(async)]
+pub fn move_database(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    location: State<'_, LocationState>,
+    dir: Option<String>,
+) -> Result<DbLocation, String> {
+    let _guard = TransferGuard::acquire()?;
+    location::relocate(&state.0, &location.0, dir.as_deref().map(Path::new), |p| {
+        let _ = app.emit(TRANSFER_PROGRESS_EVENT, p);
+    })?;
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    let location = location.0.lock().map_err(|e| e.to_string())?;
+    location::describe(&conn, &location)
 }

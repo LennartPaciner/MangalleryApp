@@ -24,33 +24,44 @@
         <dt>Bilder</dt>
         <dd>{{ totalImages }}</dd>
       </dl>
+      @if (location) {
+        <div class="location-row">
+          <button mat-stroked-button [disabled]="busy || saveJob.saving" (click)="changeLocation()">
+            <mat-icon>drive_file_move</mat-icon>
+            Speicherort ändern…
+          </button>
+          @if (saveJob.saving) {
+            <span class="card-hint">Nicht möglich, solange Bilder gespeichert werden.</span>
+          } @else if (locationMessage) {
+            <span class="card-hint path-message">{{ locationMessage }}</span>
+          }
+        </div>
+      }
     </section>
 
     <section class="card">
-      <h2>Künstler</h2>
-      @if (hasData) {
-        <table class="artist-table">
-          <thead>
-            <tr>
-              <th>Künstler</th>
-              <th class="num">Titel</th>
-              <th class="num">Bilder</th>
-              <th class="num">Speicher</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (stats of info.artists; track stats.artist) {
-              <tr>
-                <td>{{ stats.artist }}</td>
-                <td class="num">{{ stats.titleCount }}</td>
-                <td class="num">{{ stats.imageCount }}</td>
-                <td class="num">{{ formatSize(stats.dataSize) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      } @else {
-        <p class="card-hint">Noch keine Künstler in der Datenbank vorhanden.</p>
+      <h2>Auf anderes Gerät übertragen</h2>
+      <p class="card-hint">
+        Der Export schreibt alle Künstler, Titel, Bilder und Tags in eine einzelne Datei. Auf dem
+        neuen Gerät die App installieren und die Datei hier importieren – das ersetzt den
+        dortigen Inhalt vollständig. Bei großen Datenbanken dauert das einige Minuten; die App
+        bleibt währenddessen benutzbar. Ziel-Laufwerke mit FAT32 (viele USB-Sticks) erlauben nur
+        Dateien bis 4 GB, dafür exFAT oder NTFS verwenden.
+      </p>
+      <div class="transfer-row">
+        <button mat-stroked-button [disabled]="busy || !hasData" (click)="exportDb()">
+          <mat-icon>upload_file</mat-icon>
+          Exportieren…
+        </button>
+        <button mat-stroked-button [disabled]="busy" (click)="importDb()">
+          <mat-icon>download</mat-icon>
+          Importieren…
+        </button>
+      </div>
+      @if (transfer.running && transfer.kind !== 'move') {
+        <app-transfer-progress class="transfer-progress" role="status" />
+      } @else if (transfer.message) {
+        <p class="card-hint transfer-status path-message">{{ transfer.message }}</p>
       }
     </section>
 
@@ -62,7 +73,7 @@
       </p>
       <div class="unlock-row">
         <mat-icon>lock</mat-icon>
-        <mat-slider class="unlock-slider" min="0" max="100" [disabled]="clearing || !hasData">
+        <mat-slider class="unlock-slider" min="0" max="100" [disabled]="busy || !hasData">
           <input
             matSliderThumb
             [(ngModel)]="slide"

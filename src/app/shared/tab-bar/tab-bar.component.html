@@ -11,25 +11,40 @@
     <mat-icon class="tab-icon">{{ mainIcon }}</mat-icon>
     <span class="tab-label">{{ mainTitle }}</span>
   </div>
-  @for (tab of tabService.tabs; track tab.id) {
-    <div
-      class="tab"
-      role="tab"
-      [class.active]="tab.id === tabService.activeId"
-      [attr.aria-selected]="tab.id === tabService.activeId"
-      [attr.aria-label]="ariaLabel(tab)"
-      (click)="tabService.activate(tab)"
-      (mouseenter)="onTabEnter($event, tab)"
-      (mousedown)="hidePreview()"
-      (appMiddleClick)="tabService.close(tab)"
-    >
-      <mat-icon class="tab-icon">{{ icon(tab) }}</mat-icon>
-      <span class="tab-label">{{ label(tab) }}</span>
-      <button class="tab-close" aria-label="Tab schließen" (click)="closeTab($event, tab)">
-        <mat-icon>close</mat-icon>
-      </button>
-    </div>
-  }
+  <div
+    class="tab-list"
+    cdkDropList
+    cdkDropListOrientation="horizontal"
+    cdkDropListLockAxis="x"
+    (cdkDropListDropped)="onDrop($event)"
+  >
+    @for (tab of tabService.tabs; track tab.id) {
+      <div
+        class="tab"
+        cdkDrag
+        cdkDragBoundary=".tab-bar"
+        (cdkDragStarted)="onDragStarted()"
+        role="tab"
+        [class.active]="tab.id === tabService.activeId"
+        [attr.aria-selected]="tab.id === tabService.activeId"
+        [attr.aria-label]="ariaLabel(tab)"
+        (click)="tabService.activate(tab)"
+        (mouseenter)="onTabEnter($event, tab)"
+        (mousedown)="hidePreview()"
+        (appMiddleClick)="tabService.close(tab)"
+      >
+        @if (thumb(tab); as src) {
+          <img class="tab-thumb" [src]="src" alt="" draggable="false" />
+        } @else {
+          <mat-icon class="tab-icon">{{ icon(tab) }}</mat-icon>
+        }
+        <span class="tab-label">{{ label(tab) }}</span>
+        <button class="tab-close" aria-label="Tab schließen" (click)="closeTab($event, tab)">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    }
+  </div>
 </div>
 
 <!-- Vorschau des überfahrenen Tabs, wie in Chrome und Firefox -->

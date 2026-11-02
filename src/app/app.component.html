@@ -16,6 +16,9 @@
       <a mat-list-item routerLink="/tags" (click)="showMain(); sidenav.close()">
         <mat-icon matListItemIcon>sell</mat-icon> Tags
       </a>
+      <a mat-list-item routerLink="/artists" (click)="showMain(); sidenav.close()">
+        <mat-icon matListItemIcon>person</mat-icon> Künstler
+      </a>
       <a mat-list-item routerLink="/info" (click)="showMain(); sidenav.close()">
         <mat-icon matListItemIcon>info</mat-icon> Info
       </a>
@@ -64,7 +67,7 @@
       <router-outlet />
     </div>
     <!-- Tabs bleiben im DOM, damit das Umschalten ohne Neuladen geht -->
-    @for (tab of tabService.tabs; track tab.id) {
+    @for (tab of tabService.contentTabs; track tab.id) {
       <div class="content" [class.hidden]="tab.id !== tabService.activeId">
         @if (tab.kind === "tag") {
           <!-- Erst beim ersten Tag-Tab nachgeladen, damit das Startpaket klein bleibt -->
