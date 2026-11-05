@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, State};
 
-use crate::db::{self, folders, images, models::*, tags};
+use crate::db::{self, folders, images, manga, models::*, tags};
 use crate::imaging;
 use crate::location::{self, DbLocation, Location};
 
@@ -56,17 +56,44 @@ pub fn save_image(
     file_name: String,
     path: String,
 ) -> Result<SaveResult, String> {
-    let original = std::fs::read(&path).map_err(|e| format!("{path}: {e}"))?;
-
-    // Hash über die Originaldatei: unabhängig von Encoder-Version und -Einstellungen
-    let hash = format!("{:x}", Sha256::digest(&original));
-    if let Some(id) = with_db(&state, |conn| images::find_by_hash(conn, &hash))? {
-        return Ok(SaveResult { id, is_duplicate: true });
+    check_kind(&state, &artist, &title, folders::GALLERY)?;
+    match prepare_image(&state, &path, imaging::Layout::Gallery)? {
+        Prepared::Duplicate(id) => Ok(SaveResult { id, is_duplicate: true }),
+        Prepared::New(hash, image) => {
+            with_db(&state, |conn| images::insert(conn, &artist, &title, &file_name, &hash, &image))
+        }
     }
+}
 
+/// Eingelesene Bilddatei: schon gespeichert (ID) oder neu aufbereitet (Hash, Bild)
+enum Prepared {
+    Duplicate(i64),
+    New(String, imaging::ProcessedImage),
+}
+
+/// Unter Künstler + Titel darf nur eine Art Ordner liegen: Galerie oder Manga-Werk
+fn check_kind(state: &DbState, artist: &str, title: &str, kind: &str) -> Result<(), String> {
+    match with_db(state, |conn| manga::kind_of(conn, artist, title))? {
+        Some(existing) if existing != kind => Err(if existing == folders::MANGA {
+            format!("„{artist} – {title}“ gibt es bereits als Manga.")
+        } else {
+            format!("„{artist} – {title}“ gibt es bereits als Galerie.")
+        }),
+        _ => Ok(()),
+    }
+}
+
+/// Bilddatei einlesen und für die Datenbank aufbereiten, sofern derselbe Inhalt nicht schon
+/// gespeichert ist. Der Hash gilt der Originaldatei (unabhängig von Encoder-Einstellungen).
+fn prepare_image(state: &DbState, path: &str, layout: imaging::Layout) -> Result<Prepared, String> {
+    let original = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    let hash = format!("{:x}", Sha256::digest(&original));
+    if let Some(id) = with_db(state, |conn| images::find_by_hash(conn, &hash))? {
+        return Ok(Prepared::Duplicate(id));
+    }
     // Rechenintensiv, daher ohne Datenbanksperre (mehrere Bilder parallel möglich)
-    let image = imaging::process(&original).map_err(|e| format!("{path}: {e}"))?;
-    with_db(&state, |conn| images::insert(conn, &artist, &title, &file_name, &hash, &image))
+    let image = imaging::process(&original, layout).map_err(|e| format!("{path}: {e}"))?;
+    Ok(Prepared::New(hash, image))
 }
 
 /// Bilder eines abgebrochenen Speichervorgangs verwerfen (`ids` aus `save_image`, ohne Duplikate).
@@ -138,6 +165,100 @@ pub fn move_tagged_folder(
 ) -> Result<(), String> {
     let before = before_artist.as_deref().zip(before_title.as_deref());
     with_db(&state, |conn| folders::move_in_tag(conn, &tag, (&artist, &title), weight, before))
+}
+
+// ---- Mangas ----
+
+/// Alle Manga-Werke mit Tags, Titelbild, Kapiteln und Lesestand
+#[tauri::command]
+pub fn get_manga_works(state: State<DbState>) -> Result<Vec<MangaSummary>, String> {
+    with_db(&state, |conn| manga::works(conn))
+}
+
+/// Gewicht eines Werks in der Manga-Übersicht setzen (1–10)
+#[tauri::command]
+pub fn set_manga_weight(state: State<DbState>, artist: String, title: String, weight: i64) -> Result<(), String> {
+    with_db(&state, |conn| manga::set_weight(conn, &artist, &title, weight))
+}
+
+/// Werk in der Manga-Übersicht per Drag & Drop verschieben: neues Gewicht und Platz direkt vor
+/// dem Werk `before_artist`/`before_title` (ohne dieses am Ende der Gewichtsstufe)
+#[tauri::command]
+pub fn move_manga(
+    state: State<DbState>,
+    artist: String,
+    title: String,
+    weight: i64,
+    before_artist: Option<String>,
+    before_title: Option<String>,
+) -> Result<(), String> {
+    let before = before_artist.as_deref().zip(before_title.as_deref());
+    with_db(&state, |conn| manga::move_work(conn, (&artist, &title), weight, before))
+}
+
+/// Kapitel eines Werks in Lesereihenfolge mit Seitenzahl und Lesestand
+#[tauri::command]
+pub fn get_manga_chapters(state: State<DbState>, artist: String, title: String) -> Result<Vec<ChapterInfo>, String> {
+    with_db(&state, |conn| manga::chapters(conn, &artist, &title))
+}
+
+/// Seiten eines Kapitels (ohne Binärdaten)
+#[tauri::command]
+pub fn get_chapter_images(state: State<DbState>, chapter_id: i64) -> Result<Vec<ImageRecord>, String> {
+    with_db(&state, |conn| manga::chapter_images(conn, chapter_id))
+}
+
+/// Lesestand eines Kapitels speichern (zuletzt gezeigte Seite, zu Ende gelesen)
+#[tauri::command]
+pub fn set_chapter_progress(state: State<DbState>, chapter_id: i64, page: i64, finished: bool) -> Result<(), String> {
+    with_db(&state, |conn| manga::set_progress(conn, chapter_id, page, finished))
+}
+
+/// Kapitel wieder als ungelesen markieren
+#[tauri::command]
+pub fn reset_chapter_progress(state: State<DbState>, chapter_id: i64) -> Result<(), String> {
+    with_db(&state, |conn| manga::reset_progress(conn, chapter_id))
+}
+
+/// Ganzes Werk wieder als ungelesen markieren
+#[tauri::command]
+pub fn reset_work_progress(state: State<DbState>, artist: String, title: String) -> Result<(), String> {
+    with_db(&state, |conn| manga::reset_work_progress(conn, &artist, &title))
+}
+
+/// Kapitel samt Seiten löschen; war es das letzte, wird das Werk mit gelöscht
+#[tauri::command(async)]
+pub fn delete_chapter(state: State<'_, DbState>, chapter_id: i64) -> Result<DeletedChapter, String> {
+    with_db(&state, |conn| manga::delete_chapter(conn, chapter_id))
+}
+
+/// Werk-Ordner für den Manga-Import einlesen: Kapitel-Ordner mit ihren Bilddateien
+#[tauri::command(async)]
+pub fn scan_manga_folder(path: String) -> Result<MangaScan, String> {
+    manga::scan(Path::new(&path))
+}
+
+/// Seite aus `path` aufbereiten (Breite begrenzt, Vorschaubild) und in das Kapitel `chapter` des
+/// Werks Künstler + Titel speichern; Werk und Kapitel werden bei Bedarf angelegt.
+/// Duplikate werden anhand des SHA-256-Hashes der Originaldatei erkannt.
+#[tauri::command(async)]
+#[allow(clippy::too_many_arguments)]
+pub fn save_manga_page(
+    state: State<'_, DbState>,
+    artist: String,
+    title: String,
+    chapter: String,
+    chapter_number: Option<f64>,
+    file_name: String,
+    path: String,
+) -> Result<SaveResult, String> {
+    check_kind(&state, &artist, &title, folders::MANGA)?;
+    match prepare_image(&state, &path, imaging::Layout::Manga)? {
+        Prepared::Duplicate(id) => Ok(SaveResult { id, is_duplicate: true }),
+        Prepared::New(hash, image) => with_db(&state, |conn| {
+            manga::insert_page(conn, &artist, &title, (&chapter, chapter_number), &file_name, &hash, &image)
+        }),
+    }
 }
 
 /// Reihenfolge der Ordner in der Künstler-Galerie speichern (`titles` in neuer Reihenfolge)

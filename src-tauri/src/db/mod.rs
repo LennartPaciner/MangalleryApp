@@ -2,6 +2,7 @@
 
 pub mod folders;
 pub mod images;
+pub mod manga;
 pub mod models;
 mod schema;
 pub mod tags;
@@ -97,6 +98,8 @@ pub fn clear(conn: &mut Connection) -> Result<()> {
         "
         DELETE FROM image_data;
         DELETE FROM images;
+        DELETE FROM chapter_reads;
+        DELETE FROM chapters;
         DELETE FROM folder_tags;
         DELETE FROM folders;
         ",
@@ -469,7 +472,7 @@ fn remove_if_exists(path: &Path) -> std::io::Result<()> {
 /// Gibt freie Seiten an das Dateisystem zurück. Das Pragma liefert pro freigegebener
 /// Seite eine Zeile und arbeitet nur weiter, solange diese abgerufen werden.
 /// Der Checkpoint überträgt das Ergebnis aus dem WAL, sodass die Datei sofort schrumpft.
-fn incremental_vacuum(conn: &Connection) -> Result<()> {
+pub(crate) fn incremental_vacuum(conn: &Connection) -> Result<()> {
     let mut stmt = conn.prepare("PRAGMA incremental_vacuum")?;
     let mut rows = stmt.query([])?;
     while rows.next()?.is_some() {}

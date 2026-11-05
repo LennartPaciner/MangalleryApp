@@ -1,0 +1,171 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.reader-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.work-title {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.chapter-select {
+  width: 220px;
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+}
+
+.finished-mark {
+  margin-left: 6px;
+  opacity: 0.6;
+}
+
+.page-position {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 72px;
+  font-variant-numeric: tabular-nums;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.reader-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #111;
+  /* Bezugsgröße für die Seiten (cqw/cqh) */
+  container-type: size;
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+}
+
+.zoom-value {
+  min-width: 56px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+/* Größen beziehen sich auf den Lesebereich (cqw/cqh) mal --zoom; größer gezoomte Seiten
+   machen den Bereich scrollbar, ohne dass links etwas abgeschnitten wird */
+
+/* ---- Seitenweise ---- */
+
+.page-stage {
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Höhe: Seite wird in den (gezoomten) Lesebereich eingepasst */
+.page {
+  display: block;
+  width: calc(100cqw * var(--zoom));
+  height: calc(100cqh * var(--zoom));
+  object-fit: contain;
+}
+
+/* Breite: Seite füllt die Breite (bis zu einer lesbaren Größe) und scrollt nach unten */
+.page-stage.fit-width {
+  display: block;
+  width: auto;
+
+  .page {
+    width: calc(min(100cqw, 1400px) * var(--zoom));
+    height: auto;
+    margin: 0 auto;
+  }
+}
+
+/* ---- Endlos ---- */
+
+.strip-page {
+  display: block;
+  width: calc(min(100cqw, 900px) * var(--zoom));
+  height: auto;
+  margin: 0 auto;
+}
+
+.chapter-end,
+.end-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 16px 64px;
+  color: #eee;
+  text-align: center;
+}
+
+.end-screen {
+  justify-content: center;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.end-icon {
+  width: 48px;
+  height: 48px;
+  font-size: 48px;
+}
+
+.end-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.view-hint {
+  margin: 0 auto;
+  color: #eee;
+}
+
+/* Ladehinweis auf dunklem Grund lesbar */
+app-loading-hint {
+  color: #eee;
+}
+
+/* Unsichtbarer Anker für das Kontextmenü an der Mausposition */
+.menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}

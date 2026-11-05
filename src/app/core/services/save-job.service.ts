@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { DatabaseService, Folder } from './database.service';
+import { DatabaseService, Folder, SaveResult } from './database.service';
 import { GalleryImage } from './image-view.service';
 import { buildFileName } from '../utils/image-file.utils';
 
@@ -17,6 +17,16 @@ export interface SaveProgress {
 export interface SaveTarget extends Folder {
   tags: string[];
 }
+
+/** Zu speicherndes Kapitel eines Manga-Werks: Name, Nummer und Bilddateien in Lesereihenfolge */
+export interface MangaChapterPlan {
+  name: string;
+  number: number | null;
+  files: { name: string; path: string }[];
+}
+
+/** Ein Bild speichern (im Backend aufbereitet) */
+type SaveStep = () => Promise<SaveResult>;
 
 const STATUS_RESET_MS = 4000;
 /** Anzahl gleichzeitig im Backend verarbeiteter Bilder */
@@ -48,7 +58,32 @@ export class SaveJobService {
   }
 
   /** Alle Bilder in den Ordner `target` speichern (Komprimierung im Backend), danach die Tags zuordnen */
-  async run(images: GalleryImage[], folderName: string, target: SaveTarget): Promise<void> {
+  run(images: GalleryImage[], folderName: string, target: SaveTarget): Promise<void> {
+    return this.runSteps(
+      images.map(
+        (image, i) => () =>
+          this.databaseService.saveImage(target.artist, target.title, buildFileName(image.name, i, folderName), image.path!),
+      ),
+      target,
+    );
+  }
+
+  /** Alle Seiten der Kapitel in das Manga-Werk `target` speichern, danach die Tags zuordnen */
+  runManga(chapters: MangaChapterPlan[], target: SaveTarget): Promise<void> {
+    return this.runSteps(
+      chapters.flatMap((chapter) =>
+        chapter.files.map(
+          (file, i) => () =>
+            this.databaseService.saveMangaPage(target, chapter.name, chapter.number, buildFileName(file.name, i, ''), file.path),
+        ),
+      ),
+      target,
+    );
+  }
+
+  /** Speichert Bild für Bild (mehrere parallel), danach die Tags; beim Abbrechen wird alles
+   *  bis dahin neu Gespeicherte wieder verworfen */
+  private async runSteps(steps: SaveStep[], target: SaveTarget): Promise<void> {
     if (this.saving) return;
 
     clearTimeout(this.resetTimer);
@@ -56,7 +91,7 @@ export class SaveJobService {
     this.message = '';
     this.cancelling = false;
     this.target = target;
-    const progress: SaveProgress = { done: 0, total: images.length, duplicates: 0 };
+    const progress: SaveProgress = { done: 0, total: steps.length, duplicates: 0 };
     this.progress = progress;
     // Neu gespeicherte Bilder, um sie beim Abbrechen wieder zu verwerfen (Duplikate gehören anderen)
     const savedIds: number[] = [];
@@ -66,10 +101,8 @@ export class SaveJobService {
       let next = 0;
       // Mehrere Bilder parallel: das Backend komprimiert jedes in einem eigenen Thread
       const worker = async (): Promise<void> => {
-        while (next < images.length && !this.cancelling && !failed) {
-          const i = next++;
-          const fileName = buildFileName(images[i].name, i, folderName);
-          const saved = await this.databaseService.saveImage(target.artist, target.title, fileName, images[i].path!);
+        while (next < steps.length && !this.cancelling && !failed) {
+          const saved = await steps[next++]();
           if (saved.isDuplicate) progress.duplicates++;
           else savedIds.push(saved.id);
           progress.done++;
@@ -84,8 +117,10 @@ export class SaveJobService {
         return;
       }
 
-      // Erst nach den Bildern: der Ordner existiert dann sicher
+      // Erst nach den Bildern: der Ordner existiert dann sicher. Ohne Tags trotzdem melden,
+      // dass sich Ordner geändert haben (z. B. für die Manga-Übersicht).
       if (target.tags.length > 0) await this.databaseService.addFolderTags(target, target.tags);
+      else this.databaseService.tagsChanged$.next();
       this.state = 'done';
       const newCount = progress.done - progress.duplicates;
       const parts: string[] = [];

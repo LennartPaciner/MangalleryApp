@@ -32,6 +32,71 @@ export interface FolderSummary extends Folder {
   /** Gewicht des abgefragten Tags (Tag-Galerie), des stärksten Tags (Künstler-Galerie) oder
    *  Summe der gesuchten Tags (Tag-Suche) */
   weight: number | null;
+  /** Galerie oder Manga-Werk (mit Kapiteln) */
+  kind: FolderKind;
+}
+
+export type FolderKind = 'gallery' | 'manga';
+
+/** Manga-Werk für die Übersicht: Titelbild, Kapitel und Lesestand */
+export interface MangaSummary extends Folder {
+  tags: string[];
+  /** Erste Seite des ersten Kapitels */
+  coverHash: string | null;
+  chapterCount: number;
+  pageCount: number;
+  /** Zu Ende gelesene Kapitel */
+  finishedCount: number;
+  /** Zuletzt gelesenes Kapitel */
+  lastChapter: string | null;
+  /** Zeitpunkt des letzten Lesens (UTC, „JJJJ-MM-TT HH:MM:SS“) */
+  lastReadAt: string | null;
+  /** Zeitpunkt des Anlegens (UTC) */
+  createdAt: string;
+  /** Gewicht 1–10 in der Übersicht (höchstes zuerst) */
+  weight: number;
+  /** Position innerhalb des Gewichts (Drag & Drop); null = noch nicht einsortiert */
+  position: number | null;
+}
+
+/** Kapitel eines Werks mit Seitenzahl und Lesestand */
+export interface ChapterInfo {
+  id: number;
+  name: string;
+  number: number | null;
+  pageCount: number;
+  /** Erste Seite */
+  coverHash: string | null;
+  /** Zuletzt gelesene Seite (ab 0); null = noch nicht angefangen */
+  page: number | null;
+  finished: boolean;
+  readAt: string | null;
+}
+
+/** Ergebnis beim Löschen eines Kapitels */
+export interface DeletedChapter {
+  /** Gelöschte Seiten */
+  pages: number;
+  /** Es war das letzte Kapitel, das Werk wurde mit gelöscht */
+  workDeleted: boolean;
+}
+
+/** Eingelesener Werk-Ordner für den Manga-Import */
+export interface MangaScan {
+  /** Name des Werk-Ordners (Vorschlag für den Titel) */
+  name: string;
+  /** Name des übergeordneten Ordners (Vorschlag für den Künstler) */
+  parentName: string;
+  chapters: ScannedChapter[];
+  /** Bilder direkt im Werk-Ordner neben Kapitel-Ordnern (werden nicht übernommen) */
+  ignoredFiles: number;
+}
+
+export interface ScannedChapter {
+  name: string;
+  /** Aus dem Ordnernamen gelesene Kapitelnummer */
+  number: number | null;
+  files: { name: string; path: string }[];
 }
 
 /** Fester Tag der Top-Galerien: nicht lösch- oder umbenennbar, als einziger Tag begrenzt
@@ -144,6 +209,8 @@ export class DatabaseService {
   /** Meldet, dass sich Tags oder Tag-Zuordnungen geändert haben, damit offene Ansichten
    *  (Tag-Galerien, Tags-Seite) neu laden. Alles läuft in einer App, daher genügt ein Subject. */
   readonly tagsChanged$ = new Subject<void>();
+  /** Meldet geänderten Lesestand (Manga-Übersicht und Werk-Ansichten laden neu) */
+  readonly readingChanged$ = new Subject<void>();
 
   /** Gespeicherte Bilder eines Ordners laden (ohne Binärdaten), natürlich nach Dateiname sortiert.
    *  Die ID taugt nicht als Reihenfolge, da beim Speichern mehrere Bilder parallel verarbeitet werden. */
@@ -173,6 +240,80 @@ export class DatabaseService {
    *  höchstes zuerst (Ordner ohne Tags am Ende) */
   getArtistFolders(artist: string): Promise<FolderSummary[]> {
     return invoke<FolderSummary[]>('get_artist_folders', { artist });
+  }
+
+  // ---- Mangas ----
+
+  /** Alle Manga-Werke mit Tags, Titelbild, Kapiteln und Lesestand */
+  getMangaWorks(): Promise<MangaSummary[]> {
+    return invoke<MangaSummary[]>('get_manga_works');
+  }
+
+  /** Gewicht eines Werks in der Manga-Übersicht setzen (1–10); es steht danach am Ende seiner Stufe */
+  setMangaWeight({ artist, title }: Folder, weight: number): Promise<void> {
+    return invoke<void>('set_manga_weight', { artist, title, weight });
+  }
+
+  /** Werk in der Manga-Übersicht verschieben: bekommt `weight` und steht direkt vor `before`
+   *  (ohne `before` am Ende seiner Gewichtsstufe) */
+  moveManga({ artist, title }: Folder, weight: number, before: Folder | null): Promise<void> {
+    return invoke<void>('move_manga', {
+      artist,
+      title,
+      weight,
+      beforeArtist: before?.artist ?? null,
+      beforeTitle: before?.title ?? null,
+    });
+  }
+
+  /** Kapitel eines Werks in Lesereihenfolge mit Seitenzahl und Lesestand */
+  getMangaChapters({ artist, title }: Folder): Promise<ChapterInfo[]> {
+    return invoke<ChapterInfo[]>('get_manga_chapters', { artist, title });
+  }
+
+  /** Seiten eines Kapitels, natürlich nach Dateiname sortiert */
+  async getChapterImages(chapterId: number): Promise<ImageRecord[]> {
+    const records = await invoke<ImageRecord[]>('get_chapter_images', { chapterId });
+    return records.sort((a, b) => compareFileNames(a.fileName, b.fileName));
+  }
+
+  /** Lesestand eines Kapitels speichern (zuletzt gezeigte Seite ab 0, zu Ende gelesen) */
+  async setChapterProgress(chapterId: number, page: number, finished: boolean): Promise<void> {
+    await invoke<void>('set_chapter_progress', { chapterId, page, finished });
+    this.readingChanged$.next();
+  }
+
+  /** Kapitel wieder als ungelesen markieren */
+  async resetChapterProgress(chapterId: number): Promise<void> {
+    await invoke<void>('reset_chapter_progress', { chapterId });
+    this.readingChanged$.next();
+  }
+
+  /** Ganzes Werk wieder als ungelesen markieren */
+  async resetWorkProgress({ artist, title }: Folder): Promise<void> {
+    await invoke<void>('reset_work_progress', { artist, title });
+    this.readingChanged$.next();
+  }
+
+  /** Kapitel samt Seiten löschen; war es das letzte, wird das Werk mit gelöscht */
+  deleteChapter(chapterId: number): Promise<DeletedChapter> {
+    return this.changeTags<DeletedChapter>('delete_chapter', { chapterId });
+  }
+
+  /** Werk-Ordner einlesen: Kapitel-Ordner mit ihren Bilddateien (noch nichts gespeichert) */
+  scanMangaFolder(path: string): Promise<MangaScan> {
+    return invoke<MangaScan>('scan_manga_folder', { path });
+  }
+
+  /** Seite aufbereiten und in ein Kapitel des Werks speichern (Werk und Kapitel werden bei Bedarf angelegt) */
+  saveMangaPage(
+    { artist, title }: Folder,
+    chapter: string,
+    chapterNumber: number | null,
+    fileName: string,
+    path: string,
+  ): Promise<SaveResult> {
+    return invoke<SaveResult>('save_manga_page', { artist, title, chapter, chapterNumber, fileName, path });
   }
 
   /** Reihenfolge der Künstler-Galerie speichern (Titel in neuer Reihenfolge) */

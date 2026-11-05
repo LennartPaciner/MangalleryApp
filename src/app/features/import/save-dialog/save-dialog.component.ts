@@ -16,11 +16,13 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { FolderSummary } from '../../../core/services/database.service';
+import { FolderKind, FolderSummary } from '../../../core/services/database.service';
 
 export interface SaveDialogData {
   artist: string;
   title: string;
+  /** Was gespeichert wird: Galerie (Standard) oder Manga-Werk */
+  kind?: FolderKind;
   /** Vorhandene Ordner: Künstler-Vorschläge und Hinweis auf Ergänzen eines bestehenden Ordners */
   folders: FolderSummary[];
   /** Vorhandene Tags als Vorschläge */
@@ -89,13 +91,24 @@ export class SaveDialogComponent {
     return (
       this.artist.trim().length > 0 &&
       this.title.trim().length > 0 &&
+      !this.kindConflict &&
       (!this.needsTag || this.hasAnyTag)
     );
   }
 
-  /** Neue Ordner (und bestehende ohne Tags) brauchen mindestens einen Tag */
+  get isManga(): boolean {
+    return this.data.kind === 'manga';
+  }
+
+  /** Neue Galerien (und bestehende ohne Tags) brauchen mindestens einen Tag; bei Mangas sind Tags freiwillig */
   get needsTag(): boolean {
-    return !this.existingFolder?.tags.length;
+    return !this.isManga && !this.existingFolder?.tags.length;
+  }
+
+  /** Unter Künstler + Titel gibt es schon die andere Art (Galerie statt Manga oder umgekehrt) */
+  get kindConflict(): boolean {
+    const existing = this.existingFolder;
+    return !!existing && existing.kind !== (this.data.kind ?? 'gallery');
   }
 
   /** Gewählt oder eingetippt (wird beim Speichern übernommen) */

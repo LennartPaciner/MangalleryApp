@@ -50,18 +50,23 @@ export class TabBarComponent {
   label(tab: AppTab): string {
     if (tab.kind === 'tag') return this.isTop(tab.tag) ? 'Top Galerien' : tab.tag;
     if (tab.kind === 'artist') return tab.artist;
+    if (tab.kind === 'manga') {
+      return tab.mode === 'reader' && tab.chapterName ? `${tab.folder.title} · ${tab.chapterName}` : tab.folder.title;
+    }
     return tab.mode === 'image' ? (tab.current?.name ?? '') : this.ariaLabel(tab);
   }
 
   icon(tab: AppTab): string {
     if (tab.kind === 'tag') return this.isTop(tab.tag) ? 'star' : 'sell';
     if (tab.kind === 'artist') return 'person';
+    if (tab.kind === 'manga') return 'menu_book';
     return tab.mode === 'image' ? 'image' : 'photo_library';
   }
 
   /** Vorschaubild statt Icon bei Ordner-Tabs: im Vollbild das aktuelle Bild, in der Galerie
-   *  das Titelbild. Tag- und Künstler-Tabs behalten ihr Icon. */
+   *  das Titelbild; bei Mangas das Titelbild des Werks. Tag- und Künstler-Tabs behalten ihr Icon. */
   thumb(tab: AppTab): string | null {
+    if (tab.kind === 'manga') return tab.coverHash ? this.databaseService.imageUrl(tab.coverHash, true) : null;
     if (tab.kind !== 'folder') return null;
     const record = tab.mode === 'image' ? tab.records[tab.currentIndex] : tab.records[0];
     return record ? this.databaseService.imageUrl(record.contentHash, true) : null;
@@ -71,12 +76,18 @@ export class TabBarComponent {
   ariaLabel(tab: AppTab): string {
     if (tab.kind === 'tag') return `Tag-Galerie ${tab.tag}`;
     if (tab.kind === 'artist') return `Künstler ${tab.artist}`;
+    if (tab.kind === 'manga') return `Manga ${tab.folder.artist} – ${tab.folder.title}`;
     return `${tab.folder.artist} – ${tab.folder.title}`;
   }
 
   subtitle(tab: AppTab): string {
     if (tab.kind === 'tag') return 'Tag-Galerie · Ordner nach Gewicht';
     if (tab.kind === 'artist') return 'Künstler · alle Ordner nach Gewicht';
+    if (tab.kind === 'manga') {
+      return tab.mode === 'reader' && tab.pageCount > 0
+        ? `${tab.chapterName} · Seite ${tab.page + 1} / ${tab.pageCount}`
+        : `Manga · ${tab.folder.artist}`;
+    }
     if (tab.loading) return 'Wird geladen…';
     return tab.mode === 'image'
       ? `${this.ariaLabel(tab)} · ${tab.positionText}`
@@ -86,6 +97,7 @@ export class TabBarComponent {
   /** Vollbild: aktuelles Bild. Galerie: Mosaik der ersten Bilder (bei zu wenigen nur das erste).
    *  Tag- und Künstler-Tabs haben keine Bildvorschau. */
   previewThumbs(tab: AppTab): string[] {
+    if (tab.kind === 'manga') return tab.coverHash ? [this.databaseService.imageUrl(tab.coverHash, true)] : [];
     if (tab.kind !== 'folder') return [];
     const records =
       tab.mode === 'image'

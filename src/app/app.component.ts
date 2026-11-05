@@ -19,6 +19,7 @@ import { TagGalleryComponent } from './features/tag-gallery/tag-gallery.componen
 import { ArtistGalleryComponent } from './features/artist-gallery/artist-gallery.component';
 import { TagSearchComponent } from './shared/tag-search/tag-search.component';
 import { LoadingHintComponent } from './shared/loading-hint/loading-hint.component';
+import { MangaWorkComponent } from './features/manga/manga-work/manga-work.component';
 
 const DARK_MODE_KEY = 'darkMode';
 
@@ -26,7 +27,9 @@ const DARK_MODE_KEY = 'darkMode';
 const PAGES: { path: string; title: string; icon: string }[] = [
   { path: `/tag/${TOP_TAG}`, title: 'Top Galerien', icon: 'star' },
   { path: '/tag/', title: 'Tag-Galerie', icon: 'sell' },
+  { path: '/import/manga', title: 'Manga-Import', icon: 'add_box' },
   { path: '/import', title: 'Import', icon: 'add_box' },
+  { path: '/manga', title: 'Mangas', icon: 'menu_book' },
   { path: '/tags', title: 'Tags', icon: 'sell' },
   { path: '/search', title: 'Tag-Suche', icon: 'manage_search' },
   { path: '/artists', title: 'Künstler', icon: 'person' },
@@ -54,6 +57,7 @@ const PAGES: { path: string; title: string; icon: string }[] = [
     SaveProgressComponent,
     TagSearchComponent,
     LoadingHintComponent,
+    MangaWorkComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',

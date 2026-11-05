@@ -1,0 +1,145 @@
+.manga-import-page {
+  max-width: 960px;
+}
+
+.work-card {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+/* Kleiner als die Galerie-Kacheln, gleiche Darstellung */
+.work-cover.title-image {
+  flex-shrink: 0;
+  width: 160px;
+  height: 240px;
+  cursor: default;
+
+  &:hover {
+    transform: none;
+  }
+}
+
+.work-info {
+  flex: 1;
+  min-width: 0;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+}
+
+.work-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.warn-text {
+  color: var(--mat-sys-tertiary);
+  opacity: 1;
+}
+
+.start-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px;
+  text-align: center;
+
+  p {
+    max-width: 520px;
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  button {
+    margin-top: 12px;
+  }
+}
+
+.start-icon {
+  width: 48px;
+  height: 48px;
+  font-size: 48px;
+  opacity: 0.6;
+}
+
+.table-scroll {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.chapter-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--mat-sys-surface);
+    text-align: left;
+    font-weight: 500;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  td {
+    padding: 2px 8px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .check {
+    width: 40px;
+  }
+
+  tr.excluded td:not(.check) {
+    opacity: 0.4;
+  }
+}
+
+.cell-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+
+  &:hover,
+  &:focus {
+    border-color: var(--mat-sys-outline-variant);
+    outline: none;
+  }
+
+  &.invalid {
+    border-color: var(--mat-sys-error);
+  }
+}
+
+.number-input {
+  width: 72px;
+  text-align: right;
+}
+
+.folder-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.6;
+}

@@ -1,0 +1,132 @@
+<!-- Leseansicht erst mit geladenen Kapiteln (Navigation und Lesestand brauchen sie) -->
+@if (!loaded) {
+  <app-loading-hint>„{{ tab.folder.title }}“ wird geladen…</app-loading-hint>
+} @else if (tab.mode === "reader") {
+  <app-manga-reader [tab]="tab" [chapters]="chapters" (closed)="closeReader()" />
+} @else {
+  <div class="work-page">
+    <header class="work-header">
+      <div class="title-image work-cover" role="button" (click)="readTarget && read(readTarget.chapter, readTarget.page)">
+        @if (coverUrl; as cover) {
+          <img [src]="cover" [alt]="tab.folder.title" />
+        } @else {
+          <div class="tile-placeholder"></div>
+        }
+      </div>
+
+      <div class="work-info">
+        <div class="title-row">
+          <h2>{{ tab.folder.title }}</h2>
+          <!-- Bewusst abseits der häufig genutzten Aktionen -->
+          <button mat-stroked-button class="delete-button" title="Ganzes Werk mit allen Kapiteln löschen" (click)="deleteWork()">
+            <mat-icon>delete</mat-icon>
+            Manga löschen
+          </button>
+        </div>
+        <mat-chip-set aria-label="Künstler">
+          <mat-chip
+            title="Alle Ordner dieses Künstlers in neuem Tab öffnen (Mittelklick: im Hintergrund)"
+            (click)="tabService.openArtist(tab.folder.artist)"
+            (appMiddleClick)="tabService.openArtist(tab.folder.artist, false)"
+          >
+            <mat-icon matChipAvatar>person</mat-icon>
+            {{ tab.folder.artist }}
+          </mat-chip>
+        </mat-chip-set>
+
+        <p class="work-stats">
+          {{ chapters.length }} Kapitel · {{ pageCount }} Seiten ·
+          {{ finishedCount }} gelesen
+        </p>
+
+        @if (tags.length > 0) {
+          <mat-chip-set class="work-tags" aria-label="Tags des Werks">
+            @for (tag of tags; track tag.name) {
+              <mat-chip title="Mangas mit diesem Tag zeigen" (click)="showTag(tag)">
+                {{ tag.name }}
+                <span class="tag-weight" title="Gewicht des Tags für dieses Werk">{{ tag.weight }}</span>
+              </mat-chip>
+            }
+          </mat-chip-set>
+        }
+
+        <div class="work-actions">
+          @if (readTarget; as target) {
+            <button mat-flat-button (click)="read(target.chapter, target.page)">
+              <mat-icon>auto_stories</mat-icon>
+              {{ target.label }}
+              @if (target.page > 0) {
+                · Seite {{ target.page + 1 }}
+              }
+            </button>
+          }
+          <button mat-stroked-button (click)="editTags()">
+            <mat-icon>sell</mat-icon>
+            Tags bearbeiten
+          </button>
+          @if (hasProgress) {
+            <button mat-stroked-button title="Lesestand aller Kapitel zurücksetzen" (click)="resetProgress()">
+              <mat-icon>restart_alt</mat-icon>
+              Alles ungelesen
+            </button>
+          }
+        </div>
+
+        @if (error) {
+          <p class="error-text" role="alert">{{ error }}</p>
+        }
+      </div>
+    </header>
+
+    <section class="chapter-list" aria-label="Kapitel">
+      @for (chapter of chapters; track chapter.id) {
+        <div
+          class="chapter-row"
+          role="button"
+          [class.finished]="chapter.finished"
+          [class.started]="!chapter.finished && chapter.page !== null"
+          title="In neuem Tab lesen (Mittelklick: im Hintergrund, Rechtsklick: weitere Aktionen)"
+          (click)="readChapter(chapter)"
+          (appMiddleClick)="readChapter(chapter, false)"
+          (contextmenu)="openChapterMenu($event, chapter)"
+        >
+          <div class="chapter-thumb">
+            @if (thumbUrl(chapter); as thumb) {
+              <img [src]="thumb" alt="" loading="lazy" />
+            }
+          </div>
+          <div class="chapter-text">
+            <span class="chapter-name">{{ chapter.name }}</span>
+            <span class="chapter-pages">{{ chapter.pageCount }} Seiten</span>
+          </div>
+          <span class="chapter-status">{{ status(chapter) }}</span>
+          <button
+            mat-icon-button
+            class="read-toggle"
+            [title]="chapter.finished ? 'Als ungelesen markieren' : 'Als gelesen markieren'"
+            (click)="toggleRead($event, chapter)"
+          >
+            <mat-icon>{{ chapter.finished ? "check_circle" : "radio_button_unchecked" }}</mat-icon>
+          </button>
+        </div>
+      } @empty {
+        <p class="view-hint">Dieses Werk hat noch keine Kapitel.</p>
+      }
+    </section>
+  </div>
+}
+
+<!-- Unsichtbarer Anker an der Mausposition, an dem das Kontextmenü eines Kapitels aufgeht -->
+<div class="menu-anchor" [style.left.px]="menuX" [style.top.px]="menuY" [matMenuTriggerFor]="chapterMenu"></div>
+<mat-menu #chapterMenu="matMenu" class="image-context-menu">
+  @if (menuChapter; as chapter) {
+    <button mat-menu-item (click)="readChapter(chapter)">
+      <mat-icon>tab</mat-icon>
+      <span>In neuem Tab öffnen</span>
+    </button>
+    <button mat-menu-item class="menu-separated" (click)="deleteChapter(chapter)">
+      <mat-icon>delete</mat-icon>
+      <span>Kapitel löschen</span>
+    </button>
+  }
+</mat-menu>

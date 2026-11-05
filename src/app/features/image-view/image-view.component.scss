@@ -48,9 +48,47 @@
 
 .side-button,
 .right-controls,
-.image-position {
+.left-controls {
   position: sticky;
   top: 8px;
+}
+
+/* Positionsanzeige mit dem Lesemodus darunter */
+.left-controls {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-switch {
+  display: flex;
+  gap: 4px;
+
+  .round-button mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  .round-button.active {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+  }
+}
+
+/* Endlos: alle Bilder untereinander */
+.strip {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 48px;
+
+  img {
+    cursor: default;
+  }
 }
 
 .right-controls {
@@ -75,4 +113,12 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   user-select: none;
+}
+
+/* Unsichtbarer Anker für das Kontextmenü an der Mausposition */
+.menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }

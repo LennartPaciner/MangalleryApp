@@ -7,6 +7,9 @@
       <a mat-list-item [routerLink]="['/tag', topTag]" (click)="showMain(); sidenav.close()">
         <mat-icon matListItemIcon>star</mat-icon> Top Galerien
       </a>
+      <a mat-list-item routerLink="/manga" (click)="showMain(); sidenav.close()">
+        <mat-icon matListItemIcon>menu_book</mat-icon> Mangas
+      </a>
       <a mat-list-item routerLink="/import" (click)="showMain(); sidenav.close()">
         <mat-icon matListItemIcon>add_box</mat-icon> Import
       </a>
@@ -82,6 +85,13 @@
             <app-artist-gallery [artistName]="tab.artist" />
           } @placeholder {
             <app-loading-hint>Künstler-Galerie wird geladen…</app-loading-hint>
+          }
+        } @else if (tab.kind === "manga") {
+          <!-- Werk-Ansicht und Leseansicht erst beim ersten Manga-Tab nachgeladen -->
+          @defer {
+            <app-manga-work [tab]="tab" />
+          } @placeholder {
+            <app-loading-hint>„{{ tab.folder.title }}“ wird geladen…</app-loading-hint>
           }
         } @else if (tab.loading) {
           <app-loading-hint>„{{ tab.folder.title }}“ wird geladen…</app-loading-hint>

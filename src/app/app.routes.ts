@@ -24,6 +24,18 @@ export const routes: Routes = [
       import('./features/import/import.component').then((m) => m.ImportComponent),
   },
   {
+    // Manga-Werk (Ordner mit Kapitel-Ordnern) einlesen und speichern
+    path: 'import/manga',
+    loadComponent: () =>
+      import('./features/manga/manga-import/manga-import.component').then((m) => m.MangaImportComponent),
+  },
+  {
+    // Übersicht aller Manga-Werke; ?tag=… filtert nach Tag
+    path: 'manga',
+    loadComponent: () =>
+      import('./features/manga/manga-list/manga-list.component').then((m) => m.MangaListComponent),
+  },
+  {
     // Ordner eines Tags nach Gewicht; „Top Galerien“ ist /tag/top1000
     path: 'tag/:name',
     loadComponent: () =>

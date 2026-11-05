@@ -1,7 +1,7 @@
-<h2 mat-dialog-title>In Datenbank speichern</h2>
+<h2 mat-dialog-title>{{ isManga ? "Manga speichern" : "In Datenbank speichern" }}</h2>
 <mat-dialog-content>
   <p class="dialog-hint">
-    Ordner wird über Künstler + Titel eindeutig identifiziert.
+    {{ isManga ? "Das Werk" : "Der Ordner" }} wird über Künstler + Titel eindeutig identifiziert.
   </p>
   <mat-form-field appearance="outline" class="full-width">
     <mat-label>Künstler</mat-label>
@@ -19,11 +19,17 @@
     }
   </mat-form-field>
   <mat-form-field appearance="outline" class="full-width">
-    <mat-label>Titel</mat-label>
+    <mat-label>{{ isManga ? "Werk" : "Titel" }}</mat-label>
     <input matInput [(ngModel)]="title" required />
+    @if (kindConflict) {
+      <mat-hint class="error-text">
+        „{{ artist.trim() }} – {{ title.trim() }}“ gibt es bereits als {{ isManga ? "Galerie" : "Manga" }} –
+        bitte einen anderen Titel wählen.
+      </mat-hint>
+    }
   </mat-form-field>
   <mat-form-field appearance="outline" class="full-width">
-    <mat-label>{{ needsTag ? "Tags (mindestens einer)" : "Tags" }}</mat-label>
+    <mat-label>{{ needsTag ? "Tags (mindestens einer)" : isManga ? "Tags (optional)" : "Tags" }}</mat-label>
     <mat-chip-grid #chipGrid aria-label="Tags">
       @for (tag of tags; track tag) {
         <mat-chip-row (removed)="removeTag(tag)">
@@ -60,8 +66,15 @@
   </mat-form-field>
   @if (existingFolder; as folder) {
     <p class="dialog-hint existing-hint">
-      Dieser Ordner existiert bereits ({{ folder.imageCount }} Bilder) – neue
-      Bilder und Tags werden ergänzt.
+      @if (kindConflict) {
+        Bereits gespeichert als {{ folder.kind === "manga" ? "Manga" : "Galerie" }} ({{ folder.imageCount }} Bilder).
+      } @else if (isManga) {
+        Dieses Werk existiert bereits ({{ folder.imageCount }} Seiten) – neue Kapitel, Seiten
+        und Tags werden ergänzt, vorhandene Seiten übersprungen.
+      } @else {
+        Dieser Ordner existiert bereits ({{ folder.imageCount }} Bilder) – neue
+        Bilder und Tags werden ergänzt.
+      }
       @if (folder.tags.length > 0) {
         <br />Vorhandene Tags: {{ folder.tags.join(", ") }}
       }

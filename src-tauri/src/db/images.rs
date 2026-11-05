@@ -6,7 +6,7 @@ use super::incremental_vacuum;
 use super::models::{ImageRecord, SaveResult};
 use crate::imaging::ProcessedImage;
 
-/// Alle Bilder eines Ordners (ohne Binärdaten, für Listings)
+/// Alle Bilder eines Ordners (ohne Binärdaten, für Listings); bei Mangas alle Seiten aller Kapitel
 pub fn folder_images(conn: &Connection, artist: &str, title: &str) -> Result<Vec<ImageRecord>> {
     conn.prepare(
         "SELECT id, artist, title, file_name, added_at, width, height, file_size, content_hash \
@@ -80,8 +80,8 @@ pub fn insert(
 }
 
 /// Bilder eines abgebrochenen Speichervorgangs wieder entfernen (Bilddaten über ON DELETE CASCADE).
-/// Bleibt der Ordner dadurch ohne Bilder und Tags, war er neu und wird ebenfalls gelöscht.
-/// Gibt die Anzahl entfernter Bilder zurück.
+/// Dadurch leere Kapitel (Manga) werden mit entfernt. Bleibt der Ordner ohne Bilder und Tags, war
+/// er neu und wird ebenfalls gelöscht. Gibt die Anzahl entfernter Bilder zurück.
 pub fn discard(conn: &mut Connection, artist: &str, title: &str, ids: &[i64]) -> Result<usize> {
     let tx = conn.transaction()?;
     let mut deleted = 0;
@@ -91,6 +91,11 @@ pub fn discard(conn: &mut Connection, artist: &str, title: &str, ids: &[i64]) ->
             deleted += stmt.execute(params![id, artist, title])?;
         }
     }
+    tx.execute(
+        "DELETE FROM chapters WHERE artist = ?1 AND title = ?2 \
+         AND NOT EXISTS (SELECT 1 FROM images WHERE chapter_id = chapters.id)",
+        params![artist, title],
+    )?;
     tx.execute(
         "DELETE FROM folders WHERE artist = ?1 AND title = ?2 \
          AND NOT EXISTS (SELECT 1 FROM images WHERE artist = ?1 AND title = ?2) \

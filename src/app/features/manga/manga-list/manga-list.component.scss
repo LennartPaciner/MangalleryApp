@@ -1,0 +1,189 @@
+/* Seitenrand, Kopfzeile, Raster und Kacheln: globale .gallery-page / .folder-grid / .title-image */
+
+.work-count {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.search-field {
+  width: 280px;
+}
+
+.sort-field {
+  width: 200px;
+}
+
+.tag-filter {
+  display: block;
+  margin: -8px 0 24px;
+}
+
+.tag-count {
+  margin-left: 6px;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin: 0 auto;
+}
+
+.title-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.work-artist {
+  font-size: 13px;
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Lesestand oben links, wie das Gewicht in den Tag-Galerien */
+.read-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+
+  &.new {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+  }
+
+  &.done {
+    padding: 0;
+    background: #2e7d32;
+
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+  }
+}
+
+/* Anteil gelesener Kapitel als Linie am unteren Rand */
+.read-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--mat-sys-primary);
+}
+
+.drag-hint {
+  margin: -12px 0 16px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+/* Drag & Drop wie in den Galerien: Platzhalter an der Zielstelle */
+.title-image.cdk-drag-placeholder {
+  opacity: 0.3;
+  outline: 2px dashed var(--mat-sys-primary);
+  outline-offset: 4px;
+}
+
+/* Gezogene Kachel (liegt als Kopie am Body, behält aber die Komponenten-Styles) */
+.title-image.cdk-drag-preview {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  cursor: grabbing;
+}
+
+/* Nachbarn gleiten beim Ziehen und Ablegen weich an ihren Platz */
+.folder-grid.cdk-drop-list-dragging .title-image:not(.cdk-drag-placeholder),
+.title-image.cdk-drag-animating {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* Gewicht oben rechts (Lesestand steht oben links) */
+.weight-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+}
+
+/* ---- Kontextmenü ---- */
+
+.menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.weight-menu {
+  padding: 8px 12px 10px;
+}
+
+.weight-menu-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.weight-options {
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  gap: 4px;
+}
+
+.weight-option {
+  height: 32px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  &.active {
+    background: var(--mat-sys-primary);
+    border-color: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+  }
+}

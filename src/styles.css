@@ -136,6 +136,13 @@ body {
   cursor: default;
 }
 
+/* Umschalter Galerie | Manga oben auf den Import-Seiten */
+.import-mode {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
 /* ---- Seiten aus Titelbild-Kacheln (Startseite, Tag-Galerie) ---- */
 
 .gallery-page {

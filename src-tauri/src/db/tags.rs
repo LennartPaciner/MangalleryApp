@@ -5,13 +5,15 @@ use std::collections::HashSet;
 
 use super::models::{NamedTag, TagInfo, TagPage, TagWeight};
 
-/// Alle Tags alphabetisch (Umlaute beim Grundbuchstaben), mit Anzahl der zugeordneten Ordner
+/// Alle Tags alphabetisch (Umlaute beim Grundbuchstaben), mit Anzahl der zugeordneten Galerien.
+/// Mangas zählen nicht mit – sie haben ihre eigene Übersicht mit eigenen Zahlen.
 pub fn all(conn: &Connection) -> Result<Vec<TagInfo>> {
     let mut tags = conn
         .prepare(
-            "SELECT t.id, t.name, COUNT(ft.tag_id) \
+            "SELECT t.id, t.name, COUNT(f.artist) \
              FROM tags t \
              LEFT JOIN folder_tags ft ON ft.tag_id = t.id \
+             LEFT JOIN folders f ON f.artist = ft.artist AND f.title = ft.title AND f.kind = 'gallery' \
              GROUP BY t.id",
         )?
         .query_map([], |row| {
@@ -131,11 +133,14 @@ pub fn of_folder(conn: &Connection, artist: &str, title: &str) -> Result<Vec<Tag
         .collect()
 }
 
-/// Tags eines Ordners mit Namen und Anzahl aller Ordner je Tag: höchstes Gewicht zuerst,
-/// sonst alphabetisch
+/// Tags eines Ordners mit Namen und Anzahl aller Galerien je Tag (wie in der Tag-Galerie, ohne
+/// Mangas): höchstes Gewicht zuerst, sonst alphabetisch
 pub fn named_of_folder(conn: &Connection, artist: &str, title: &str) -> Result<Vec<NamedTag>> {
     conn.prepare(
-        "SELECT t.name, ft.weight, (SELECT COUNT(*) FROM folder_tags x WHERE x.tag_id = ft.tag_id) \
+        "SELECT t.name, ft.weight, \
+                (SELECT COUNT(*) FROM folder_tags x \
+                 JOIN folders f ON f.artist = x.artist AND f.title = x.title \
+                 WHERE x.tag_id = ft.tag_id AND f.kind = 'gallery') \
          FROM folder_tags ft JOIN tags t ON t.id = ft.tag_id \
          WHERE ft.artist = ?1 AND ft.title = ?2 \
          ORDER BY ft.weight DESC, t.name COLLATE NOCASE",

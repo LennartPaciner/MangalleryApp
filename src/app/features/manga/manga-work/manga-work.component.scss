@@ -1,0 +1,160 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.work-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.work-header {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+  margin-bottom: 32px;
+}
+
+/* Titelbild etwas kleiner als in den Galerien; Klick liest weiter */
+.work-cover.title-image {
+  flex-shrink: 0;
+  width: 220px;
+  height: 330px;
+}
+
+.work-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+}
+
+.work-stats {
+  margin: 0;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.tag-weight {
+  margin-left: 6px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.work-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Titel links, „Manga löschen“ rechts auf gleicher Höhe – getrennt von „Weiterlesen“ und „Tags bearbeiten“ */
+.title-row {
+  display: flex;
+  /* Grundlinie statt Mitte: bei 26-px-Titel neben 14-px-Button wirkt sonst der Button höher */
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.delete-button {
+  flex-shrink: 0;
+  /* Umrandet wie die übrigen Aktionen, Schrift und Rahmen in Fehlerfarbe */
+  --mdc-outlined-button-label-text-color: var(--mat-sys-error);
+  --mdc-outlined-button-outline-color: var(--mat-sys-error);
+}
+
+.chapter-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.chapter-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 8px 8px 4px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: var(--mat-sys-surface-container);
+  }
+
+  /* Gelesene treten zurück, angefangene sind hervorgehoben */
+  &.finished .chapter-text {
+    opacity: 0.55;
+  }
+
+  &.started .chapter-status {
+    color: var(--mat-sys-primary);
+    font-weight: 500;
+  }
+}
+
+.chapter-thumb {
+  flex-shrink: 0;
+  width: 44px;
+  height: 64px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.chapter-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chapter-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chapter-pages,
+.chapter-status {
+  font-size: 13px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.read-toggle {
+  flex-shrink: 0;
+}
+
+.finished .read-toggle {
+  color: #2e7d32;
+}
+
+.view-hint {
+  margin: 0 auto;
+}
+
+/* Unsichtbarer Anker für das Kontextmenü an der Mausposition */
+.menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}

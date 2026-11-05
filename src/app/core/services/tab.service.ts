@@ -66,7 +66,37 @@ export class ArtistTab {
   constructor(readonly artist: string) {}
 }
 
-export type AppTab = ViewerTab | TagTab | ArtistTab;
+/** Ein Manga-Tab zeigt das Werk (Kapitelliste) oder liest ein Kapitel */
+export type MangaMode = 'work' | 'reader';
+
+/** Ein Manga-Tab: Werk-Ansicht und Leseansicht teilen sich den Tab, wie Galerie und Vollbild */
+export class MangaTab {
+  readonly id = nextTabId++;
+  readonly kind = 'manga' as const;
+  mode: MangaMode = 'work';
+  /** Titelbild für die Tab-Leiste (setzt die Werk-Ansicht nach dem Laden) */
+  coverHash: string | null = null;
+  /** Gelesenes Kapitel mit Seite (ab 0) und Seitenzahl; die Leseansicht startet hier, die
+   *  Tab-Leiste zeigt es an */
+  chapterId: number | null = null;
+  chapterName = '';
+  page = 0;
+  pageCount = 0;
+  /** Für ein Kapitel geöffnet: „Zurück“ schließt den Tab, statt zur Kapitelübersicht zu wechseln */
+  openedForChapter = false;
+
+  constructor(readonly folder: Folder) {}
+}
+
+/** Kapitel, mit dem ein Manga-Tab direkt in der Leseansicht startet */
+export interface ChapterStart {
+  chapterId: number;
+  chapterName: string;
+  page: number;
+  pageCount: number;
+}
+
+export type AppTab = ViewerTab | TagTab | ArtistTab | MangaTab;
 
 /** Tabs wie im Browser: die Hauptansicht (Router) plus beliebig viele Ordner-, Tag- und Künstler-Tabs.
  *  Alle Tabs bleiben im DOM, damit das Umschalten sofort geht. */
@@ -83,8 +113,11 @@ export class TabService {
   /** Zuletzt im Hintergrund geöffneter Tab und von wo aus: weitere Tabs vom selben Tab aus kommen
    *  dahinter, damit sie in Öffnungsreihenfolge stehen. Gilt bis zum nächsten Tab-Wechsel. */
   private lastOpened: { from: number | null; tab: AppTab } | null = null;
-  /** Neu geöffneter und gleich aktivierter Tab und der davor aktive (null = Hauptansicht): Wird er
-   *  geschlossen, ohne dass zwischendurch der Tab gewechselt wurde, geht es dorthin zurück */
+  /** Von wo aus jeder Tab geöffnet wurde (Tab-ID, null = Hauptansicht) */
+  private readonly openers = new Map<number, number | null>();
+  /** Aktiver Tab, zu dem direkt von seinem öffnenden Tab gewechselt wurde (beim Öffnen oder
+   *  danach per Klick): Wird er geschlossen, ohne dass zwischendurch der Tab gewechselt wurde,
+   *  geht es wie im Browser dorthin zurück */
   private returnTo: { tabId: number; to: number | null } | null = null;
 
   get mainActive(): boolean {
@@ -136,7 +169,7 @@ export class TabService {
     const tab = this.open(folder, [], 0);
     tab.showGallery(false);
     tab.loading = true;
-    if (activate) this.activateNew(tab);
+    if (activate) this.activate(tab);
     try {
       const records = await this.databaseService.getImages(folder);
       tab.setRecords(records, this.databaseService.toGalleryImages(records));
@@ -156,20 +189,37 @@ export class TabService {
     this.add(new ArtistTab(artist), activate);
   }
 
-  activate(tab: AppTab | null): void {
-    this.activeId = tab?.id ?? null;
-    this.lastOpened = null;
-    this.returnTo = null;
+  /** Manga-Werk in einem neuen Tab öffnen, mit `activate` auch dorthin wechseln. Ohne `start`
+   *  zeigt der Tab die Kapitelliste, mit `start` liest er gleich dieses Kapitel. */
+  openManga(folder: Folder, activate = true, start?: ChapterStart): void {
+    const tab = new MangaTab({ artist: folder.artist, title: folder.title });
+    if (start) {
+      Object.assign(tab, start);
+      tab.mode = 'reader';
+      tab.openedForChapter = true;
+    }
+    this.add(tab, activate);
   }
 
-  /** Schließt einen Tab. War er aktiv: Wurde er gerade erst geöffnet und gleich aktiviert, geht es
-   *  wie im Browser zurück zum Tab, von dem aus er geöffnet wurde; sonst wird der rechte Nachbar
-   *  aktiv (sonst linker, sonst Hauptansicht). */
+  activate(tab: AppTab | null): void {
+    const from = this.activeId;
+    const to = tab?.id ?? null;
+    if (to === from) return;
+    this.activeId = to;
+    this.lastOpened = null;
+    const directFromOpener = to !== null && this.openers.has(to) && this.openers.get(to) === from;
+    this.returnTo = directFromOpener ? { tabId: to, to: from } : null;
+  }
+
+  /** Schließt einen Tab. War er aktiv und wurde direkt von seinem öffnenden Tab aus aufgerufen
+   *  (gleich beim Öffnen oder später per Klick), geht es wie im Browser dorthin zurück; sonst wird
+   *  der rechte Nachbar aktiv (sonst linker, sonst Hauptansicht). */
   close(tab: AppTab): void {
     const index = this.tabs.indexOf(tab);
     if (index < 0) return;
     const returnTo = this.returnTo?.tabId === tab.id ? this.returnTo.to : undefined;
     this.tabs = this.tabs.filter((t) => t !== tab);
+    this.openers.delete(tab.id);
     if (this.activeId !== tab.id) return;
 
     if (returnTo === null) {
@@ -180,11 +230,23 @@ export class TabService {
     this.activate(opener ?? this.tabs[index] ?? this.tabs[index - 1] ?? null);
   }
 
-  /** Tabs eines Ordners schließen (z. B. nach dem Löschen aus der DB) */
+  /** Tabs eines Ordners oder Manga-Werks schließen (z. B. nach dem Löschen aus der DB) */
   closeFolder(folder: Folder): void {
     this.closeWhere(
-      (t) => t.kind === 'folder' && t.folder.artist === folder.artist && t.folder.title === folder.title,
+      (t) =>
+        (t.kind === 'folder' || t.kind === 'manga') &&
+        t.folder.artist === folder.artist &&
+        t.folder.title === folder.title,
     );
+  }
+
+  /** Nach dem Löschen eines Kapitels: Tabs, die nur dafür geöffnet wurden, schließen; Werk-Tabs,
+   *  die es gerade lesen, zurück zur Kapitelübersicht */
+  closeChapter(chapterId: number): void {
+    this.closeWhere((t) => t.kind === 'manga' && t.openedForChapter && t.chapterId === chapterId);
+    for (const t of this.tabs) {
+      if (t.kind === 'manga' && t.mode === 'reader' && t.chapterId === chapterId) t.mode = 'work';
+    }
   }
 
   /** Alle Tabs schließen (z. B. nach dem Leeren der DB) */
@@ -206,20 +268,14 @@ export class TabService {
 
   private add(tab: AppTab, activate: boolean): void {
     this.insert(tab);
-    if (activate) this.activateNew(tab);
-  }
-
-  /** Zum eben geöffneten Tab wechseln und merken, von wo aus er geöffnet wurde */
-  private activateNew(tab: AppTab): void {
-    const from = this.activeId;
-    this.activate(tab);
-    this.returnTo = { tabId: tab.id, to: from };
+    if (activate) this.activate(tab);
   }
 
   /** Neuen Tab rechts vom aktiven einfügen (bei der Hauptansicht ganz vorn); wurden von dort schon
-   *  Tabs im Hintergrund geöffnet, hinter den zuletzt geöffneten */
+   *  Tabs im Hintergrund geöffnet, hinter den zuletzt geöffneten. Der aktive gilt als öffnender Tab. */
   private insert(tab: AppTab): void {
     const from = this.activeId;
+    this.openers.set(tab.id, from);
     let index = from === null ? 0 : this.tabs.findIndex((t) => t.id === from) + 1;
     if (this.lastOpened?.from === from) {
       const last = this.tabs.indexOf(this.lastOpened.tab);
@@ -230,6 +286,7 @@ export class TabService {
   }
 
   private closeWhere(predicate: (tab: AppTab) => boolean): void {
+    for (const t of this.tabs) if (predicate(t)) this.openers.delete(t.id);
     this.tabs = this.tabs.filter((t) => !predicate(t));
     if (!this.tabs.some((t) => t.id === this.activeId)) this.activate(null);
   }

@@ -27,7 +27,10 @@ import { MiddleClickDirective } from '../../shared/middle-click.directive';
 })
 export class ArtistGalleryComponent {
   artist = '';
+  /** Galerien des Künstlers (per Drag & Drop sortierbar) */
   folders: FolderSummary[] = [];
+  /** Manga-Werke des Künstlers, eigener Abschnitt */
+  mangas: FolderSummary[] = [];
   /** Erste Liste geladen (vorher Ladeanzeige statt Leer-Hinweis) */
   loaded = false;
   /** Fehler beim Speichern einer Verschiebung */
@@ -45,6 +48,7 @@ export class ArtistGalleryComponent {
     this.artist = name;
     this.loaded = false;
     this.folders = [];
+    this.mangas = [];
     this.load();
   }
 
@@ -58,8 +62,18 @@ export class ArtistGalleryComponent {
     const generation = ++this.generation;
     const folders = await this.databaseService.getArtistFolders(this.artist);
     if (generation !== this.generation) return;
-    this.folders = folders;
+    this.folders = folders.filter((f) => f.kind === 'gallery');
+    this.mangas = folders.filter((f) => f.kind === 'manga');
     this.loaded = true;
+  }
+
+  /** Manga-Werk im neuen Tab öffnen (Mittelklick: im Hintergrund) */
+  openManga(work: FolderSummary, activate = true): void {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
+    this.tabService.openManga(work, activate);
   }
 
   /** Linksklick: im neuen Tab öffnen und dorthin wechseln (nicht direkt nach einem Ziehen) */

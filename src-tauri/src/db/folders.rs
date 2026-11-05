@@ -14,6 +14,10 @@ use super::models::{FolderSummary, TaggedFolders};
 const TAGGED_ORDER: &str =
     "ft.weight DESC, ft.position ASC NULLS LAST, ft.artist COLLATE NOCASE, ft.title COLLATE NOCASE";
 
+/// Art eines Ordners: Galerie (Bilder direkt im Ordner) oder Manga-Werk (Bilder in Kapiteln)
+pub const GALLERY: &str = "gallery";
+pub const MANGA: &str = "manga";
+
 /// Ordner aus einer Zeile (Künstler, Titel, Bildanzahl); Tags und Titelbild folgen separat
 fn summary_from_row(row: &Row, weight: Option<i64>) -> Result<FolderSummary> {
     Ok(FolderSummary {
@@ -23,6 +27,7 @@ fn summary_from_row(row: &Row, weight: Option<i64>) -> Result<FolderSummary> {
         image_count: row.get(2)?,
         cover_hash: None,
         weight,
+        kind: GALLERY.to_string(),
     })
 }
 
@@ -31,13 +36,13 @@ fn summary_from_row(row: &Row, weight: Option<i64>) -> Result<FolderSummary> {
 pub fn all(conn: &Connection) -> Result<Vec<FolderSummary>> {
     let mut folders = conn
         .prepare(
-            "SELECT f.artist, f.title, COUNT(i.id) \
+            "SELECT f.artist, f.title, COUNT(i.id), f.kind \
              FROM folders f \
              LEFT JOIN images i ON i.artist = f.artist AND i.title = f.title \
              GROUP BY f.artist, f.title \
              ORDER BY f.artist COLLATE NOCASE, f.title COLLATE NOCASE",
         )?
-        .query_map([], |row| summary_from_row(row, None))?
+        .query_map([], |row| Ok(FolderSummary { kind: row.get(3)?, ..summary_from_row(row, None)? }))?
         .collect::<Result<Vec<_>>>()?;
 
     let index: HashMap<(String, String), usize> = folders
@@ -87,7 +92,9 @@ pub fn tagged(
 ) -> Result<TaggedFolders> {
     let (total, tag_total) = conn.query_row(
         "SELECT COUNT(*) FILTER (WHERE ft.weight >= ?2), COUNT(*) \
-         FROM folder_tags ft JOIN tags t ON t.id = ft.tag_id WHERE t.name = ?1",
+         FROM folder_tags ft JOIN tags t ON t.id = ft.tag_id \
+         JOIN folders f ON f.artist = ft.artist AND f.title = ft.title \
+         WHERE t.name = ?1 AND f.kind = 'gallery'",
         params![tag, min_weight],
         |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
@@ -98,7 +105,8 @@ pub fn tagged(
                     (SELECT COUNT(*) FROM images i WHERE i.artist = ft.artist AND i.title = ft.title), \
                     ft.weight \
              FROM folder_tags ft JOIN tags t ON t.id = ft.tag_id \
-             WHERE t.name = ?1 AND ft.weight >= ?2 \
+             JOIN folders f ON f.artist = ft.artist AND f.title = ft.title \
+             WHERE t.name = ?1 AND ft.weight >= ?2 AND f.kind = 'gallery' \
              ORDER BY {TAGGED_ORDER} \
              LIMIT ?3 OFFSET ?4"
         ))?
@@ -135,8 +143,10 @@ pub fn with_all_tags(conn: &Connection, tags: &[String], offset: i64, limit: i64
     // Nur Zahlen aus der Datenbank, daher direkt im SQL
     let id_list = ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
     let matching = format!(
-        "SELECT artist, title, SUM(weight) AS score FROM folder_tags \
-         WHERE tag_id IN ({id_list}) GROUP BY artist, title HAVING COUNT(*) = {}",
+        "SELECT ft.artist, ft.title, SUM(ft.weight) AS score FROM folder_tags ft \
+         JOIN folders f ON f.artist = ft.artist AND f.title = ft.title \
+         WHERE ft.tag_id IN ({id_list}) AND f.kind = 'gallery' \
+         GROUP BY ft.artist, ft.title HAVING COUNT(*) = {}",
         ids.len()
     );
     let total: i64 = conn.query_row(&format!("SELECT COUNT(*) FROM ({matching})"), [], |row| row.get(0))?;
@@ -165,7 +175,8 @@ pub fn random(conn: &Connection, limit: i64) -> Result<Vec<FolderSummary>> {
             "SELECT f.artist, f.title, \
                     (SELECT COUNT(*) FROM images i WHERE i.artist = f.artist AND i.title = f.title) \
              FROM folders f \
-             WHERE EXISTS (SELECT 1 FROM folder_tags ft WHERE ft.artist = f.artist AND ft.title = f.title) \
+             WHERE f.kind = 'gallery' \
+               AND EXISTS (SELECT 1 FROM folder_tags ft WHERE ft.artist = f.artist AND ft.title = f.title) \
              ORDER BY RANDOM() \
              LIMIT ?1",
         )?
@@ -185,12 +196,13 @@ pub fn by_artist(conn: &Connection, artist: &str) -> Result<Vec<FolderSummary>> 
             "SELECT f.artist, f.title, \
                     (SELECT COUNT(*) FROM images i WHERE i.artist = f.artist AND i.title = f.title), \
                     (SELECT MAX(ft.weight) FROM folder_tags ft WHERE ft.artist = f.artist AND ft.title = f.title), \
-                    f.artist_position \
+                    f.artist_position, f.kind \
              FROM folders f \
              WHERE f.artist = ?1",
         )?
         .query_map(params![artist], |row| {
-            Ok((summary_from_row(row, row.get(3)?)?, row.get::<_, Option<i64>>(4)?))
+            let folder = FolderSummary { kind: row.get(5)?, ..summary_from_row(row, row.get(3)?)? };
+            Ok((folder, row.get::<_, Option<i64>>(4)?))
         })?
         .collect::<Result<Vec<_>>>()?;
     rows.sort_by(|(a, a_pos), (b, b_pos)| {
@@ -241,6 +253,11 @@ fn fill_details(conn: &Connection, folders: &mut [FolderSummary]) -> Result<()> 
         folder.tags = tags_stmt
             .query_map(params![folder.artist, folder.title], |row| row.get(0))?
             .collect::<Result<Vec<_>>>()?;
+        if folder.kind == MANGA {
+            // Manga: erste Seite des ersten Kapitels (Seiten verschiedener Kapitel heißen oft gleich)
+            folder.cover_hash = super::manga::cover(conn, &folder.artist, &folder.title)?;
+            continue;
+        }
         // Titelbild: erstes Bild in natürlicher Sortierung, wie es die Galerie zeigt
         let images = images_stmt
             .query_map(params![folder.artist, folder.title], |row| {
@@ -319,7 +336,7 @@ pub fn delete(conn: &mut Connection, artist: &str, title: &str) -> Result<usize>
 }
 
 /// Natürlicher Vergleich wie im Frontend: „bild (2)“ vor „bild (10)“, ohne Groß-/Kleinschreibung
-fn natural_cmp(a: &str, b: &str) -> Ordering {
+pub(super) fn natural_cmp(a: &str, b: &str) -> Ordering {
     let (mut a, mut b) = (a.chars().peekable(), b.chars().peekable());
     loop {
         let ordering = match (a.peek().copied(), b.peek().copied()) {

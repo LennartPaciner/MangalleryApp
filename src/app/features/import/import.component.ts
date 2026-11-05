@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription, firstValueFrom } from 'rxjs';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { FolderLoadProgress, GalleryImage, ImageViewService } from '../../core/services/image-view.service';
@@ -13,7 +14,7 @@ import { SaveDialogComponent, SaveDialogData, SaveDialogResult } from './save-di
  *  dauerhafter Übernahme in die Datenbank. */
 @Component({
   selector: 'app-import',
-  imports: [MatIconModule, LoadingHintComponent],
+  imports: [MatIconModule, MatButtonModule, RouterLink, LoadingHintComponent],
   templateUrl: './import.component.html',
   styleUrl: './import.component.scss',
 })

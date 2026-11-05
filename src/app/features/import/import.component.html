@@ -1,4 +1,14 @@
 <div class="image-view-page">
+  <nav class="import-mode" aria-label="Art des Imports">
+    <a mat-flat-button routerLink="/import" aria-current="page">
+      <mat-icon>photo_library</mat-icon>
+      Galerie
+    </a>
+    <a mat-stroked-button routerLink="/import/manga">
+      <mat-icon>menu_book</mat-icon>
+      Manga
+    </a>
+  </nav>
   @if (loadProgress; as p) {
     <app-loading-hint [progress]="p.total ? (p.done / p.total) * 100 : null">
       „{{ p.folderName }}“ wird eingelesen…

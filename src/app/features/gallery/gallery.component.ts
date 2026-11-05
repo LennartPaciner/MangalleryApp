@@ -55,7 +55,8 @@ export class GalleryComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Dialog öffnen, Ordner auswählen und dessen Bilder aus der DB laden */
   async openFolderDialog(): Promise<void> {
-    const folders = await this.databaseService.getFolders();
+    // Mangas haben ihre eigene Ansicht
+    const folders = (await this.databaseService.getFolders()).filter((f) => f.kind === 'gallery');
     const dialogRef = this.dialog.open<FolderSelectDialogComponent, FolderDialogData, Folder>(
       FolderSelectDialogComponent,
       { data: { folders }, width: '700px', panelClass: 'wide-dialog' },

@@ -7,7 +7,7 @@ use super::{DEFAULT_TAG_WEIGHT, TOP_TAG, TOP_TAG_LIMIT};
 
 /// Aktuelle Schema-Version (Stand nach `migrate`); bei jedem neuen Migrationsschritt mitziehen.
 /// Der Import lehnt Dateien mit höherer Version ab, da diese App deren Schema nicht kennt.
-pub const VERSION: i32 = 11;
+pub const VERSION: i32 = 13;
 
 /// Älteste Version, deren Daten `migrate` übernimmt (davor werden die Tabellen neu angelegt)
 pub const MIN_KEPT_VERSION: i32 = 5;
@@ -59,11 +59,13 @@ fn top_tag_triggers() -> String {
     )
 }
 
-/// Bringt das Schema auf den aktuellen Stand (Version 11):
+/// Bringt das Schema auf den aktuellen Stand (Version 13):
 /// Bilder sind Ordnern (folders, Primary Key Künstler + Titel, optional mit Position in der
 /// Künstler-Galerie) zugeordnet, Ordner haben gewichtete Tags (1–10, dazu optional eine per
 /// Drag & Drop festgelegte Position innerhalb des Gewichts; der Top-Tag ist per Trigger
-/// geschützt); die Bilddaten liegen getrennt in image_data.
+/// geschützt); die Bilddaten liegen getrennt in image_data. Ordner sind Galerien oder
+/// Manga-Werke (mit Gewicht und Position in der Manga-Übersicht); deren Bilder gehören zusätzlich
+/// zu Kapiteln (chapters, Lesestand in chapter_reads).
 pub fn migrate(conn: &Connection) -> Result<()> {
     let version: i32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
 
@@ -155,6 +157,52 @@ pub fn migrate(conn: &Connection) -> Result<()> {
             COMMIT;
             ",
         )?;
+    }
+    if version < 12 {
+        // 11 → 12: Mangas. Ein Werk ist ein Ordner der Art „manga“ (Künstler + Werktitel), seine
+        // Seiten gehören zu Kapiteln. Galerien bleiben unverändert (Art „gallery“, ohne Kapitel).
+        // Lesefortschritt pro Kapitel: zuletzt gelesene Seite und ob es zu Ende gelesen ist.
+        conn.execute_batch(
+            "
+            BEGIN;
+            ALTER TABLE folders ADD COLUMN kind TEXT NOT NULL DEFAULT 'gallery'
+                CHECK (kind IN ('gallery', 'manga'));
+            CREATE TABLE chapters (
+                id      INTEGER PRIMARY KEY,
+                artist  TEXT NOT NULL,
+                title   TEXT NOT NULL,
+                name    TEXT NOT NULL,
+                number  REAL,
+                UNIQUE (artist, title, name),
+                FOREIGN KEY (artist, title) REFERENCES folders(artist, title) ON DELETE CASCADE
+            );
+            ALTER TABLE images ADD COLUMN chapter_id INTEGER REFERENCES chapters(id) ON DELETE CASCADE;
+            CREATE INDEX idx_images_chapter ON images (chapter_id);
+            CREATE TABLE chapter_reads (
+                chapter_id  INTEGER PRIMARY KEY REFERENCES chapters(id) ON DELETE CASCADE,
+                page        INTEGER NOT NULL,
+                finished    INTEGER NOT NULL DEFAULT 0,
+                read_at     TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+            PRAGMA user_version = 12;
+            COMMIT;
+            ",
+        )?;
+    }
+    if version < 13 {
+        // 12 → 13: Gewicht 1–10 eines Werks in der Manga-Übersicht (wie bei Tags, Standard 5) und
+        // Position innerhalb des Gewichts per Drag & Drop. Position leer = noch nicht einsortiert,
+        // steht innerhalb des Gewichts dahinter.
+        conn.execute_batch(&format!(
+            "
+            BEGIN;
+            ALTER TABLE folders ADD COLUMN manga_weight INTEGER NOT NULL
+                DEFAULT {DEFAULT_TAG_WEIGHT} CHECK (manga_weight BETWEEN 1 AND 10);
+            ALTER TABLE folders ADD COLUMN manga_position INTEGER;
+            PRAGMA user_version = 13;
+            COMMIT;
+            "
+        ))?;
     }
     debug_assert_eq!(
         conn.query_row("PRAGMA user_version", [], |row| row.get::<_, i32>(0))?,
