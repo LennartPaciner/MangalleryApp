@@ -140,6 +140,12 @@ pub fn move_tagged_folder(
     with_db(&state, |conn| folders::move_in_tag(conn, &tag, (&artist, &title), weight, before))
 }
 
+/// Reihenfolge der Ordner in der Künstler-Galerie speichern (`titles` in neuer Reihenfolge)
+#[tauri::command]
+pub fn reorder_artist_folders(state: State<DbState>, artist: String, titles: Vec<String>) -> Result<(), String> {
+    with_db(&state, |conn| folders::reorder_artist(conn, &artist, &titles))
+}
+
 /// Einen Ordner samt Bildern löschen; andere Titel desselben Künstlers bleiben erhalten.
 /// Gibt die Anzahl gelöschter Bilder zurück.
 #[tauri::command(async)]
@@ -320,6 +326,21 @@ pub fn set_db_location(
     let mut conn = state.0.lock().map_err(|e| e.to_string())?;
     let mut location = location.0.lock().map_err(|e| e.to_string())?;
     location::choose(&mut conn, &mut location, dir.as_deref().map(Path::new))?;
+    location::describe(&conn, &location)
+}
+
+/// Zur vorhandenen Datenbank `path` (eine `app.db`) wechseln; die bisherige bleibt erhalten.
+/// Die Wahl gilt auch für die nächsten Starts.
+#[tauri::command(async)]
+pub fn switch_database(
+    state: State<'_, DbState>,
+    location: State<'_, LocationState>,
+    path: String,
+) -> Result<DbLocation, String> {
+    let _guard = TransferGuard::acquire()?;
+    let mut conn = state.0.lock().map_err(|e| e.to_string())?;
+    let mut location = location.0.lock().map_err(|e| e.to_string())?;
+    location::switch(&mut conn, &mut location, Path::new(&path))?;
     location::describe(&conn, &location)
 }
 

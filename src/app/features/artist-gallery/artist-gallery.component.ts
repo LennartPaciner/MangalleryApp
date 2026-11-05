@@ -1,5 +1,6 @@
 import { Component, Input, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
 import { DatabaseService, FolderSummary } from '../../core/services/database.service';
 import { TabService } from '../../core/services/tab.service';
@@ -8,11 +9,19 @@ import { LoadingHintComponent } from '../../shared/loading-hint/loading-hint.com
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
 
 /** Künstler-Galerie (Künstler-Tab): alle Ordner eines Künstlers als Titelbilder, unabhängig von
- *  ihren Tags. Höchstes Gewicht (stärkster Tag des Ordners) zuerst, Ordner ohne Tags am Ende.
+ *  ihren Tags. Per Drag & Drop lässt sich die Reihenfolge festlegen und bleibt gespeichert; noch
+ *  nicht einsortierte Ordner folgen nach höchstem Gewicht (stärkster Tag), ohne Tags am Ende.
  *  Ein Klick öffnet den Ordner in einem neuen Tab, erst dort werden seine Bilder geladen. */
 @Component({
   selector: 'app-artist-gallery',
-  imports: [MatIconModule, FolderTileComponent, LoadingHintComponent, MiddleClickDirective],
+  imports: [
+    MatIconModule,
+    CdkDropList,
+    CdkDrag,
+    FolderTileComponent,
+    LoadingHintComponent,
+    MiddleClickDirective,
+  ],
   templateUrl: './artist-gallery.component.html',
   styleUrl: './artist-gallery.component.scss',
 })
@@ -21,6 +30,10 @@ export class ArtistGalleryComponent {
   folders: FolderSummary[] = [];
   /** Erste Liste geladen (vorher Ladeanzeige statt Leer-Hinweis) */
   loaded = false;
+  /** Fehler beim Speichern einer Verschiebung */
+  moveError = '';
+  /** Nach einem Ziehen löst das Loslassen sonst noch einen Klick (Öffnen) aus */
+  private suppressClick = false;
 
   private readonly databaseService = inject(DatabaseService);
   private readonly tabService = inject(TabService);
@@ -49,13 +62,45 @@ export class ArtistGalleryComponent {
     this.loaded = true;
   }
 
-  /** Linksklick: im neuen Tab öffnen und dorthin wechseln */
+  /** Linksklick: im neuen Tab öffnen und dorthin wechseln (nicht direkt nach einem Ziehen) */
   open(folder: FolderSummary): void {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
     this.tabService.openFolder(folder);
   }
 
   /** Mittelklick: wie im Browser im neuen Tab im Hintergrund öffnen */
   openInBackground(folder: FolderSummary): void {
     this.tabService.openFolder(folder, false);
+  }
+
+  onDragStarted(): void {
+    this.suppressClick = true;
+  }
+
+  /** Neue Interaktion: Klicksperre nach einem Ziehen aufheben */
+  onMouseDown(): void {
+    this.suppressClick = false;
+  }
+
+  /** Ordner an neuer Stelle ablegen und die ganze Reihenfolge speichern. Die Anzeige wird sofort
+   *  aktualisiert, bei einem Fehler neu geladen. */
+  async onDrop(event: CdkDragDrop<FolderSummary[]>): Promise<void> {
+    if (event.previousIndex === event.currentIndex) return;
+    const folders = [...this.folders];
+    moveItemInArray(folders, event.previousIndex, event.currentIndex);
+    this.folders = folders;
+    this.moveError = '';
+    try {
+      await this.databaseService.reorderArtistFolders(
+        this.artist,
+        folders.map((f) => f.title),
+      );
+    } catch (err) {
+      this.moveError = `Verschieben fehlgeschlagen: ${err}`;
+      this.load();
+    }
   }
 }

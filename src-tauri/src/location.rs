@@ -112,6 +112,40 @@ pub fn choose(conn: &mut Connection, location: &mut Location, dir: Option<&Path>
     Ok(())
 }
 
+/// Zur vorhandenen Datenbank `file` wechseln und die Wahl speichern, damit sie auch beim nächsten
+/// Start verwendet wird. Die bisherige Datenbank bleibt unverändert an ihrem Ort liegen und lässt
+/// sich später auf demselben Weg wieder einbinden.
+pub fn switch(conn: &mut Connection, location: &mut Location, file: &Path) -> Result<(), String> {
+    let current = PathBuf::from(conn.path().ok_or("Speicherort der Datenbank unbekannt")?);
+    if file.file_name().is_none_or(|name| name != DB_FILE) {
+        return Err(format!("Bitte die Datenbankdatei der App wählen ({DB_FILE})."));
+    }
+    if !file.is_file() {
+        return Err(format!("{} nicht gefunden.", file.display()));
+    }
+    if db::is_same_file(&current, file) {
+        return Err("Diese Datenbank ist bereits aktiv.".into());
+    }
+    let dir = file.parent().ok_or("Ordner der Datenbank unbekannt")?;
+    disk::check_database_dir(dir)?;
+    db::check_existing(file)?;
+    let new_conn =
+        db::open(file).map_err(|e| format!("Die Datenbank konnte nicht geöffnet werden: {e}"))?;
+
+    // Erst speichern, dann wechseln: schlägt das Speichern fehl, bleibt alles beim Alten
+    let custom = Some(dir).filter(|d| !same_dir(d, &location.app_dir));
+    save(&location.app_dir, custom)?;
+
+    // Die bisherige Datenbank nur schließen, nicht löschen
+    let old = std::mem::replace(conn, new_conn);
+    if let Err((_, e)) = old.close() {
+        log::warn!("Bisherige Datenbank {} nicht sauber geschlossen: {e}", current.display());
+    }
+    location.chosen = true;
+    location.unavailable = None;
+    Ok(())
+}
+
 /// Datenbank samt Inhalt in den Ordner `dir` verschieben (`None` = App-Datenverzeichnis) und die
 /// Wahl speichern; am alten Ort wird sie danach gelöscht. Auf demselben Laufwerk wird nur
 /// umbenannt, sonst mit Fortschritt kopiert und geprüft. Die App bleibt dabei lesbar, gesperrt

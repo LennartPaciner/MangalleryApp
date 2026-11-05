@@ -25,10 +25,19 @@
         <dd>{{ totalImages }}</dd>
       </dl>
       @if (location) {
+        <p class="card-hint">
+          „Datenbank ändern“ wechselt zu einer anderen vorhandenen Datenbank (app.db), etwa auf einem
+          externen Laufwerk. Die bisherige bleibt unverändert erhalten; beim nächsten Start verwendet
+          die App die zuletzt aktive.
+        </p>
         <div class="location-row">
           <button mat-stroked-button [disabled]="busy || saveJob.saving" (click)="changeLocation()">
             <mat-icon>drive_file_move</mat-icon>
             Speicherort ändern…
+          </button>
+          <button mat-stroked-button [disabled]="busy || saveJob.saving" (click)="switchDatabase()">
+            <mat-icon>swap_horiz</mat-icon>
+            Datenbank ändern…
           </button>
           @if (saveJob.saving) {
             <span class="card-hint">Nicht möglich, solange Bilder gespeichert werden.</span>
@@ -89,5 +98,7 @@
         <p class="card-hint">{{ message }}</p>
       }
     </section>
+  } @else {
+    <app-loading-hint>Datenbank-Informationen werden geladen…</app-loading-hint>
   }
 </div>

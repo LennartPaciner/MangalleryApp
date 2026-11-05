@@ -176,23 +176,52 @@ pub fn random(conn: &Connection, limit: i64) -> Result<Vec<FolderSummary>> {
 }
 
 /// Alle Ordner eines Künstlers, unabhängig von ihren Tags, mit Tags, Bildanzahl und Titelbild.
-/// Gewicht eines Ordners ist das seines stärksten Tags: höchstes zuerst, Ordner ohne Tags am Ende,
-/// bei gleichem Gewicht nach Titel in natürlicher Sortierung.
+/// Zuerst die per Drag & Drop einsortierten nach ihrer Position, dahinter die übrigen nach dem
+/// Gewicht ihres stärksten Tags (höchstes zuerst, Ordner ohne Tags am Ende), bei gleichem Gewicht
+/// nach Titel in natürlicher Sortierung.
 pub fn by_artist(conn: &Connection, artist: &str) -> Result<Vec<FolderSummary>> {
-    let mut folders = conn
+    let mut rows = conn
         .prepare(
             "SELECT f.artist, f.title, \
                     (SELECT COUNT(*) FROM images i WHERE i.artist = f.artist AND i.title = f.title), \
-                    (SELECT MAX(ft.weight) FROM folder_tags ft WHERE ft.artist = f.artist AND ft.title = f.title) \
+                    (SELECT MAX(ft.weight) FROM folder_tags ft WHERE ft.artist = f.artist AND ft.title = f.title), \
+                    f.artist_position \
              FROM folders f \
              WHERE f.artist = ?1",
         )?
-        .query_map(params![artist], |row| summary_from_row(row, row.get(3)?))?
+        .query_map(params![artist], |row| {
+            Ok((summary_from_row(row, row.get(3)?)?, row.get::<_, Option<i64>>(4)?))
+        })?
         .collect::<Result<Vec<_>>>()?;
-    // Option: None < Some, absteigend landen Ordner ohne Tags daher am Ende
-    folders.sort_by(|a, b| b.weight.cmp(&a.weight).then_with(|| natural_cmp(&a.title, &b.title)));
+    rows.sort_by(|(a, a_pos), (b, b_pos)| {
+        // Einsortierte vor den übrigen; Option: None < Some, absteigend landen Ordner ohne Tags am Ende
+        match (a_pos, b_pos) {
+            (Some(x), Some(y)) => x.cmp(y),
+            (Some(_), None) => Ordering::Less,
+            (None, Some(_)) => Ordering::Greater,
+            (None, None) => b.weight.cmp(&a.weight),
+        }
+        .then_with(|| natural_cmp(&a.title, &b.title))
+    });
+    let mut folders: Vec<FolderSummary> = rows.into_iter().map(|(folder, _)| folder).collect();
     fill_details(conn, &mut folders)?;
     Ok(folders)
+}
+
+/// Reihenfolge der Künstler-Galerie speichern: `titles` in der neuen Reihenfolge bekommen die
+/// Positionen 0, 1, 2, … Ordner des Künstlers, die nicht genannt sind (z. B. inzwischen neu
+/// importiert), bleiben unsortiert und stehen dahinter.
+pub fn reorder_artist(conn: &mut Connection, artist: &str, titles: &[String]) -> Result<()> {
+    let tx = conn.transaction()?;
+    tx.execute("UPDATE folders SET artist_position = NULL WHERE artist = ?1", params![artist])?;
+    {
+        let mut update =
+            tx.prepare("UPDATE folders SET artist_position = ?1 WHERE artist = ?2 AND title = ?3")?;
+        for (position, title) in titles.iter().enumerate() {
+            update.execute(params![position as i64, artist, title])?;
+        }
+    }
+    tx.commit()
 }
 
 /// Anzahl der Ordner eines Künstlers

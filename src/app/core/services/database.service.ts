@@ -175,6 +175,11 @@ export class DatabaseService {
     return invoke<FolderSummary[]>('get_artist_folders', { artist });
   }
 
+  /** Reihenfolge der Künstler-Galerie speichern (Titel in neuer Reihenfolge) */
+  reorderArtistFolders(artist: string, titles: string[]): Promise<void> {
+    return this.changeTags<void>('reorder_artist_folders', { artist, titles });
+  }
+
   /** Bis zu `limit` zufällige Ordner mit mindestens einem Tag (Startseite) */
   getRandomFolders(limit: number): Promise<FolderSummary[]> {
     return invoke<FolderSummary[]>('get_random_folders', { limit });
@@ -293,6 +298,12 @@ export class DatabaseService {
    *  wird sie danach gelöscht. `onProgress` läuft außerhalb der Angular-Zone (Tauri-Event). */
   moveDatabase(dir: string | null, onProgress: (p: TransferProgress) => void): Promise<DbLocation> {
     return this.withTransferProgress(onProgress, () => invoke<DbLocation>('move_database', { dir }));
+  }
+
+  /** Zur vorhandenen Datenbank `path` (eine app.db) wechseln; die bisherige bleibt erhalten und
+   *  die Wahl gilt auch für die nächsten Starts */
+  switchDatabase(path: string): Promise<DbLocation> {
+    return this.changeTags<DbLocation>('switch_database', { path });
   }
 
   /** Fortschritts-Events des Backends weiterreichen, solange `run` läuft */

@@ -12,6 +12,7 @@ import { DatabaseService, TOP_TAG, TOP_TAG_LIMIT, TagInfo, TagPage } from '../..
 import { TabService } from '../../core/services/tab.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
+import { LoadingHintComponent } from '../../shared/loading-hint/loading-hint.component';
 
 /** „Alle“ zeigt zunächst so viele Tags, auf Wunsch dann alle */
 const PAGE_SIZE = 10;
@@ -32,6 +33,7 @@ const DOUBLE_CLICK_MS = 250;
     MatIconModule,
     MatInputModule,
     MiddleClickDirective,
+    LoadingHintComponent,
   ],
   templateUrl: './tags.component.html',
   styleUrl: './tags.component.scss',
@@ -65,6 +67,8 @@ export class TagsComponent implements OnInit {
   private readonly tabService = inject(TabService);
   /** Zählt Anfragen, damit eine langsame ältere Antwort keine neuere überschreibt */
   private requestId = 0;
+  /** Erste Liste geladen (vorher keinen Leer-Hinweis zeigen) */
+  loaded = false;
   private clickTimer?: ReturnType<typeof setTimeout>;
 
   /** Eingabefeld beim Erscheinen fokussieren und den Namen markieren */
@@ -109,7 +113,10 @@ export class TagsComponent implements OnInit {
   /** Liste neu laden (auch nach Änderungen; aufgeklappt bleibt aufgeklappt) */
   async load(): Promise<void> {
     const page = await this.fetch(0, this.paged ? PAGE_SIZE : undefined);
-    if (page) this.tags = page.tags;
+    if (page) {
+      this.tags = page.tags;
+      this.loaded = true;
+    }
   }
 
   /** Alle übrigen Tags auf einmal anzeigen */

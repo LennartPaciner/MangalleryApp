@@ -80,6 +80,14 @@
         Diesem Tag sind noch keine Ordner zugeordnet.
       }
     </p>
+  } @else {
+    <app-loading-hint>
+      @if (isTop) {
+        Top Galerien werden geladen…
+      } @else {
+        Ordner mit „{{ tag }}“ werden geladen…
+      }
+    </app-loading-hint>
   }
 
   <!-- Erreicht das Scrollen diese Stelle, werden die nächsten Ordner geladen -->

@@ -7,7 +7,7 @@ use super::{DEFAULT_TAG_WEIGHT, TOP_TAG, TOP_TAG_LIMIT};
 
 /// Aktuelle Schema-Version (Stand nach `migrate`); bei jedem neuen Migrationsschritt mitziehen.
 /// Der Import lehnt Dateien mit höherer Version ab, da diese App deren Schema nicht kennt.
-pub const VERSION: i32 = 10;
+pub const VERSION: i32 = 11;
 
 /// Älteste Version, deren Daten `migrate` übernimmt (davor werden die Tabellen neu angelegt)
 pub const MIN_KEPT_VERSION: i32 = 5;
@@ -59,10 +59,11 @@ fn top_tag_triggers() -> String {
     )
 }
 
-/// Bringt das Schema auf den aktuellen Stand (Version 10):
-/// Bilder sind Ordnern (folders, Primary Key Künstler + Titel) zugeordnet, Ordner haben gewichtete
-/// Tags (1–10, dazu optional eine per Drag & Drop festgelegte Position innerhalb des Gewichts;
-/// der Top-Tag ist per Trigger geschützt); die Bilddaten liegen getrennt in image_data.
+/// Bringt das Schema auf den aktuellen Stand (Version 11):
+/// Bilder sind Ordnern (folders, Primary Key Künstler + Titel, optional mit Position in der
+/// Künstler-Galerie) zugeordnet, Ordner haben gewichtete Tags (1–10, dazu optional eine per
+/// Drag & Drop festgelegte Position innerhalb des Gewichts; der Top-Tag ist per Trigger
+/// geschützt); die Bilddaten liegen getrennt in image_data.
 pub fn migrate(conn: &Connection) -> Result<()> {
     let version: i32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
 
@@ -139,6 +140,18 @@ pub fn migrate(conn: &Connection) -> Result<()> {
             ALTER TABLE folder_tags RENAME COLUMN sorted_position TO position;
             CREATE INDEX idx_folder_tags_order ON folder_tags (tag_id, weight DESC, position);
             PRAGMA user_version = 10;
+            COMMIT;
+            ",
+        )?;
+    }
+    if version < 11 {
+        // 10 → 11: Position eines Ordners in der Künstler-Galerie, per Drag & Drop festgelegt.
+        // Leer = noch nicht sortiert: steht hinter den sortierten, nach höchstem Tag-Gewicht.
+        conn.execute_batch(
+            "
+            BEGIN;
+            ALTER TABLE folders ADD COLUMN artist_position INTEGER;
+            PRAGMA user_version = 11;
             COMMIT;
             ",
         )?;

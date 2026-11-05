@@ -62,6 +62,8 @@
       <p class="card-hint">Keine Künstler mit „{{ letter }}“.</p>
     } @else if (loaded) {
       <p class="card-hint">Noch keine Künstler in der Datenbank vorhanden.</p>
+    } @else {
+      <app-loading-hint>Künstler werden geladen…</app-loading-hint>
     }
   </section>
 

@@ -1,6 +1,7 @@
-import { Component, Input, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, Input, ViewChild, inject } from '@angular/core';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { DatabaseService, TOP_TAG } from '../../core/services/database.service';
 import { AppTab, TabService } from '../../core/services/tab.service';
 import { MiddleClickDirective } from '../middle-click.directive';
@@ -22,7 +23,7 @@ interface TabPreview {
  *  Überfahren. Die Tabs lassen sich per Drag & Drop umsortieren, die Hauptansicht bleibt vorn. */
 @Component({
   selector: 'app-tab-bar',
-  imports: [MatIconModule, MiddleClickDirective, CdkDropList, CdkDrag],
+  imports: [MatIconModule, MatMenuModule, MiddleClickDirective, CdkDropList, CdkDrag],
   templateUrl: './tab-bar.component.html',
   styleUrl: './tab-bar.component.scss',
 })
@@ -33,6 +34,13 @@ export class TabBarComponent {
 
   readonly tabService = inject(TabService);
   private readonly databaseService = inject(DatabaseService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  @ViewChild(MatMenuTrigger) private menuTrigger!: MatMenuTrigger;
+
+  /** Tab und Mausposition des offenen Kontextmenüs */
+  contextTab: AppTab | null = null;
+  menuX = 0;
+  menuY = 0;
 
   preview: TabPreview | null = null;
   private previewTimer?: ReturnType<typeof setTimeout>;
@@ -69,6 +77,7 @@ export class TabBarComponent {
   subtitle(tab: AppTab): string {
     if (tab.kind === 'tag') return 'Tag-Galerie · Ordner nach Gewicht';
     if (tab.kind === 'artist') return 'Künstler · alle Ordner nach Gewicht';
+    if (tab.loading) return 'Wird geladen…';
     return tab.mode === 'image'
       ? `${this.ariaLabel(tab)} · ${tab.positionText}`
       : `${tab.records.length} Bilder`;
@@ -130,4 +139,22 @@ export class TabBarComponent {
     this.tabService.close(tab);
   }
 
+  /** Rechtsklick auf einen Tab: Kontextmenü an der Mausposition, ohne den Tab zu aktivieren */
+  openContextMenu(event: MouseEvent, tab: AppTab): void {
+    event.preventDefault();
+    this.hidePreview();
+    this.contextTab = tab;
+    this.menuX = event.clientX;
+    this.menuY = event.clientY;
+    this.cdr.detectChanges(); // Anker erst verschieben, dann öffnen
+    this.menuTrigger.openMenu();
+  }
+
+  /** Rechtsklick neben das offene Menü schließt es nur, statt das native Menü zu öffnen */
+  @HostListener('document:contextmenu', ['$event'])
+  onDocumentContextMenu(event: MouseEvent): void {
+    if (event.defaultPrevented || !this.menuTrigger?.menuOpen) return;
+    event.preventDefault();
+    this.menuTrigger.closeMenu();
+  }
 }

@@ -74,11 +74,17 @@
           <!-- Erst beim ersten Tag-Tab nachgeladen, damit das Startpaket klein bleibt -->
           @defer {
             <app-tag-gallery [tagName]="tab.tag" />
+          } @placeholder {
+            <app-loading-hint>Tag-Galerie wird geladen…</app-loading-hint>
           }
         } @else if (tab.kind === "artist") {
           @defer {
             <app-artist-gallery [artistName]="tab.artist" />
+          } @placeholder {
+            <app-loading-hint>Künstler-Galerie wird geladen…</app-loading-hint>
           }
+        } @else if (tab.loading) {
+          <app-loading-hint>„{{ tab.folder.title }}“ wird geladen…</app-loading-hint>
         } @else if (tab.mode === "image") {
           <app-image-view [tab]="tab" />
         } @else {

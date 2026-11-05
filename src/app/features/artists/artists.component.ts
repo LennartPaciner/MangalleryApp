@@ -10,6 +10,7 @@ import { ArtistStats, DatabaseService } from '../../core/services/database.servi
 import { TabService } from '../../core/services/tab.service';
 import { formatSize } from '../../core/utils/format.utils';
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
+import { LoadingHintComponent } from '../../shared/loading-hint/loading-hint.component';
 
 /** „Alle“ zeigt zunächst so viele Künstler, auf Wunsch dann alle */
 const PAGE_SIZE = 10;
@@ -37,6 +38,7 @@ function initial(name: string): string {
     MatIconModule,
     MatInputModule,
     MiddleClickDirective,
+    LoadingHintComponent,
   ],
   templateUrl: './artists.component.html',
   styleUrl: './artists.component.scss',

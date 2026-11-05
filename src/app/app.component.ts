@@ -18,6 +18,7 @@ import { SaveProgressComponent } from './shared/save-progress/save-progress.comp
 import { TagGalleryComponent } from './features/tag-gallery/tag-gallery.component';
 import { ArtistGalleryComponent } from './features/artist-gallery/artist-gallery.component';
 import { TagSearchComponent } from './shared/tag-search/tag-search.component';
+import { LoadingHintComponent } from './shared/loading-hint/loading-hint.component';
 
 const DARK_MODE_KEY = 'darkMode';
 
@@ -52,6 +53,7 @@ const PAGES: { path: string; title: string; icon: string }[] = [
     ArtistGalleryComponent,
     SaveProgressComponent,
     TagSearchComponent,
+    LoadingHintComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',

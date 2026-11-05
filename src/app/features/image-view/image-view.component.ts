@@ -2,6 +2,7 @@ import { Component, ElementRef, Input, OnInit, ViewChild, inject } from '@angula
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ImageSequence, ImageViewService } from '../../core/services/image-view.service';
 import { ViewerTab } from '../../core/services/tab.service';
 
@@ -16,7 +17,7 @@ const ZOOM_DEFAULT = ZOOM_MIN + ZOOM_STEP;
  *  Als Route zeigt sie die Bilder der Hauptansicht, mit `tab` die eines Bild-Tabs. */
 @Component({
   selector: 'app-image-view',
-  imports: [MatIconModule],
+  imports: [MatIconModule, MatProgressSpinnerModule],
   templateUrl: './image-view.component.html',
   styleUrl: './image-view.component.scss',
 })
@@ -45,6 +46,13 @@ export class ImageViewComponent implements OnInit {
 
   get imageSrc(): string | null {
     return this.sequence.currentSrc;
+  }
+
+  /** Zuletzt fertig geladenes Bild; weicht es vom aktuellen ab, lädt dieses noch */
+  loadedSrc: string | null = null;
+
+  get imageLoading(): boolean {
+    return this.imageSrc !== null && this.imageSrc !== this.loadedSrc;
   }
 
   /** Höhe ergibt sich aus dem Seitenverhältnis, damit nichts verzerrt wird */

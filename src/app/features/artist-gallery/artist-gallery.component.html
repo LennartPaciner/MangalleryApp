@@ -7,18 +7,35 @@
       }
     </h2>
   </div>
-  <p class="sort-hint">Alle Ordner des Künstlers, sortiert nach dem höchsten Tag-Gewicht des Ordners</p>
+  <p class="sort-hint">
+    Ordner per Drag &amp; Drop umsortieren – die Reihenfolge bleibt gespeichert. Noch nicht
+    einsortierte stehen dahinter, nach dem höchsten Tag-Gewicht des Ordners.
+  </p>
+
+  @if (moveError) {
+    <p class="move-error error-text">{{ moveError }}</p>
+  }
 
   @if (!loaded) {
     <app-loading-hint>Ordner von {{ artist }} werden geladen…</app-loading-hint>
   } @else if (folders.length > 0) {
-    <div class="folder-grid">
+    <div
+      class="folder-grid"
+      cdkDropList
+      cdkDropListOrientation="mixed"
+      [cdkDropListData]="folders"
+      (cdkDropListDropped)="onDrop($event)"
+    >
       @for (folder of folders; track folder.artist + "/" + folder.title) {
         <app-folder-tile
           [folder]="folder"
           [showWeight]="true"
           weightHint="Höchstes Tag-Gewicht dieses Ordners"
+          cdkDrag
+          [cdkDragData]="folder"
+          (cdkDragStarted)="onDragStarted()"
           (click)="open(folder)"
+          (mousedown)="onMouseDown()"
           (appMiddleClick)="openInBackground(folder)"
         />
       }

@@ -32,6 +32,7 @@
         (mouseenter)="onTabEnter($event, tab)"
         (mousedown)="hidePreview()"
         (appMiddleClick)="tabService.close(tab)"
+        (contextmenu)="openContextMenu($event, tab)"
       >
         @if (thumb(tab); as src) {
           <img class="tab-thumb" [src]="src" alt="" draggable="false" />
@@ -46,6 +47,25 @@
     }
   </div>
 </div>
+
+<!-- Unsichtbarer Anker an der Mausposition, an dem das Kontextmenü aufgeht -->
+<div class="menu-anchor" [style.left.px]="menuX" [style.top.px]="menuY" [matMenuTriggerFor]="tabMenu"></div>
+<mat-menu #tabMenu="matMenu">
+  @if (contextTab; as tab) {
+    <button mat-menu-item [disabled]="tabService.tabs[0] === tab" (click)="tabService.moveToStart(tab)">
+      <mat-icon>first_page</mat-icon>
+      <span>An den Anfang verschieben</span>
+    </button>
+    <button
+      mat-menu-item
+      [disabled]="tabService.tabs[tabService.tabs.length - 1] === tab"
+      (click)="tabService.moveToEnd(tab)"
+    >
+      <mat-icon>last_page</mat-icon>
+      <span>Ans Ende verschieben</span>
+    </button>
+  }
+</mat-menu>
 
 <!-- Vorschau des überfahrenen Tabs, wie in Chrome und Firefox -->
 @if (preview; as p) {

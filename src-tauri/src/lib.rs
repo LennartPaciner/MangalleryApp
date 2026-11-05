@@ -73,6 +73,7 @@ pub fn run() {
             commands::get_artist_folders,
             commands::search_folders,
             commands::move_tagged_folder,
+            commands::reorder_artist_folders,
             commands::get_tags,
             commands::get_tags_page,
             commands::add_tag,
@@ -92,6 +93,7 @@ pub fn run() {
             commands::get_db_location,
             commands::set_db_location,
             commands::move_database,
+            commands::switch_database,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

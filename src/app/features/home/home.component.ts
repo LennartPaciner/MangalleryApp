@@ -5,6 +5,7 @@ import { DatabaseService, FolderSummary } from '../../core/services/database.ser
 import { TabService } from '../../core/services/tab.service';
 import { FolderTileComponent } from '../../shared/folder-tile/folder-tile.component';
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
+import { LoadingHintComponent } from '../../shared/loading-hint/loading-hint.component';
 
 /** So viele zufällige Ordner zeigt die Startseite höchstens */
 const RANDOM_COUNT = 21;
@@ -13,7 +14,7 @@ const RANDOM_COUNT = 21;
  *  Ein Klick öffnet den Ordner in einem neuen Tab, erst dort werden seine Bilder geladen. */
 @Component({
   selector: 'app-home',
-  imports: [MatButtonModule, MatIconModule, FolderTileComponent, MiddleClickDirective],
+  imports: [MatButtonModule, MatIconModule, FolderTileComponent, MiddleClickDirective, LoadingHintComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

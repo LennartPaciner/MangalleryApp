@@ -14,6 +14,7 @@ import { DbTransferService } from '../../core/services/db-transfer.service';
 import { formatSize } from '../../core/utils/format.utils';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { TransferProgressComponent } from '../../shared/transfer-progress/transfer-progress.component';
+import { LoadingHintComponent } from '../../shared/loading-hint/loading-hint.component';
 
 /** Regler-Position, ab der das Leeren der Datenbank entsperrt ist */
 const UNLOCK_VALUE = 100;
@@ -25,7 +26,7 @@ const DB_FILTERS = [{ name: 'Galerie-Datenbank', extensions: ['db'] }];
  *  den Umzug auf ein anderes Gerät und Leeren der gesamten Datenbank */
 @Component({
   selector: 'app-info',
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatSliderModule, TransferProgressComponent],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatSliderModule, TransferProgressComponent, LoadingHintComponent],
   templateUrl: './info.component.html',
   styleUrl: './info.component.scss',
 })
@@ -38,6 +39,8 @@ export class InfoComponent implements OnInit {
   appVersion = '';
   slide = 0;
   clearing = false;
+  /** Wechsel zu einer anderen Datenbank läuft */
+  switching = false;
   message = '';
 
   /** Export und Import laufen im Service weiter, auch wenn die Seite verlassen wird */
@@ -62,9 +65,9 @@ export class InfoComponent implements OnInit {
     return (this.info?.artists.length ?? 0) > 0;
   }
 
-  /** Export, Import oder Leeren läuft – dann keine weitere Aktion starten */
+  /** Export, Import, Leeren oder Wechsel läuft – dann keine weitere Aktion starten */
   get busy(): boolean {
-    return this.clearing || this.transfer.running;
+    return this.clearing || this.switching || this.transfer.running;
   }
 
   async ngOnInit(): Promise<void> {
@@ -86,6 +89,33 @@ export class InfoComponent implements OnInit {
     if (!location) return;
     this.locationMessage = `Die Datenbank liegt jetzt in ${location.dir}.`;
     await this.loadInfo();
+  }
+
+  /** Andere vorhandene Datenbank (app.db) als aktive wählen; die bisherige bleibt erhalten */
+  async switchDatabase(): Promise<void> {
+    if (!this.location) return;
+    const path = await open({
+      title: 'Datenbank wählen (app.db)',
+      multiple: false,
+      directory: false,
+      defaultPath: this.location.dir,
+      filters: DB_FILTERS,
+    });
+    if (!path) return;
+
+    this.switching = true;
+    this.locationMessage = '';
+    try {
+      const location = await this.databaseService.switchDatabase(path);
+      this.transfer.resetViews();
+      this.locationMessage = `Aktive Datenbank: ${location.path}`;
+    } catch (err) {
+      this.locationMessage = `Fehler: ${err instanceof Error ? err.message : String(err)}`;
+      console.error('switchDatabase:', err);
+    } finally {
+      this.switching = false;
+      await this.loadInfo();
+    }
   }
 
   /** Beim Loslassen: nur ganz rechts geht es weiter zur Rückfrage, der Regler springt immer zurück */

@@ -6,11 +6,18 @@
   >
     <mat-icon>chevron_left</mat-icon>
   </button>
-  <span class="image-position">{{ positionText }}</span>
+  <span class="image-position">
+    {{ positionText }}
+    @if (imageLoading) {
+      <mat-progress-spinner mode="indeterminate" diameter="20" role="status" aria-label="Bild wird geladen" />
+    }
+  </span>
   <button class="round-button side-button" (click)="goBack()">&#x2190;</button>
   <img
     [src]="imageSrc"
     alt="Vollbild"
+    (load)="loadedSrc = imageSrc"
+    (error)="loadedSrc = imageSrc"
     (click)="onImageClick($event)"
     [style.width.px]="imageWidth"
   />

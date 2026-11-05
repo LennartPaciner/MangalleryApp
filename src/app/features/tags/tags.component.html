@@ -119,8 +119,10 @@
       <p class="card-hint">Keine Tags gefunden für „{{ search }}“.</p>
     } @else if (letter) {
       <p class="card-hint">Keine Tags mit „{{ letter }}“.</p>
-    } @else {
+    } @else if (loaded) {
       <p class="card-hint">Noch keine Tags vorhanden.</p>
+    } @else {
+      <app-loading-hint>Tags werden geladen…</app-loading-hint>
     }
   </section>
 </div>
