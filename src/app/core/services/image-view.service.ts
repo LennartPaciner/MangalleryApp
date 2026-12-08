@@ -4,6 +4,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { readDir, readFile } from '@tauri-apps/plugin-fs';
 import { compareFileNames } from '../utils/image-file.utils';
 import { scrollToTile } from '../utils/scroll.utils';
+import type { LocalImageFile } from './save-job.service';
 
 export interface GalleryImage {
   src: string;
@@ -73,6 +74,7 @@ export class ImageViewService extends ImageSequence {
   readonly openFilePicker$ = new Subject<void>();
   readonly openDbPicker$ = new Subject<void>();
   readonly deleteDbGallery$ = new Subject<void>();
+  readonly updateDbGallery$ = new Subject<void>();
 
   folderName = '';
   source: ImageSource = '';
@@ -112,6 +114,10 @@ export class ImageViewService extends ImageSequence {
     this.deleteDbGallery$.next();
   }
 
+  triggerDbUpdate(): void {
+    this.updateDbGallery$.next();
+  }
+
   /** Nach Rückkehr aus dem Vollbild zur zuletzt betrachteten Kachel scrollen. */
   restoreScroll(host: HTMLElement): void {
     scrollToTile(host, this.scrollToIndex);
@@ -129,25 +135,18 @@ export class ImageViewService extends ImageSequence {
     });
     if (!selected) return;
 
-    const folderPath = selected;
-    const folderName = folderPath.replace(/\\/g, '/').split('/').pop() ?? '';
-    const sep = folderPath.endsWith('\\') || folderPath.endsWith('/') ? '' : '/';
-
+    const folderName = folderNameOf(selected);
     const progress: FolderLoadProgress = { folderName, done: 0, total: null };
     this.loadProgress = progress;
     try {
-      const entries = await readDir(folderPath);
-      const imageEntries = entries
-        .filter((e) => IMAGE_EXTENSIONS.test(e.name))
-        .sort((a, b) => compareFileNames(a.name, b.name));
-      progress.total = imageEntries.length;
+      const files = await listImageFiles(selected);
+      progress.total = files.length;
 
       const loaded = await Promise.all(
-        imageEntries.map(async (entry) => {
-          const path = `${folderPath}${sep}${entry.name}`;
+        files.map(async ({ name, path }) => {
           const data = await readFile(path);
           progress.done++;
-          return { src: URL.createObjectURL(new Blob([data])), name: entry.name, path };
+          return { src: URL.createObjectURL(new Blob([data])), name, path };
         }),
       );
 
@@ -156,4 +155,27 @@ export class ImageViewService extends ImageSequence {
       this.loadProgress = null;
     }
   }
+
+  /** Tauri-nativer Ordner-Picker: listet die Bilddateien des gewählten Ordners auf, ohne sie
+   *  einzulesen (z. B. zum Aktualisieren einer gespeicherten Galerie). `null` = abgebrochen. */
+  async pickImageFolder(title: string): Promise<{ folderName: string; files: LocalImageFile[] } | null> {
+    const selected = await open({ directory: true, multiple: false, title });
+    if (!selected) return null;
+    return { folderName: folderNameOf(selected), files: await listImageFiles(selected) };
+  }
+}
+
+/** Letzter Teil eines Ordnerpfads */
+function folderNameOf(folderPath: string): string {
+  return folderPath.replace(/\\/g, '/').split('/').pop() ?? '';
+}
+
+/** Bilddateien eines Ordners in natürlicher Sortierung (Name und vollständiger Pfad) */
+async function listImageFiles(folderPath: string): Promise<LocalImageFile[]> {
+  const sep = folderPath.endsWith('\\') || folderPath.endsWith('/') ? '' : '/';
+  const entries = await readDir(folderPath);
+  return entries
+    .filter((e) => IMAGE_EXTENSIONS.test(e.name))
+    .sort((a, b) => compareFileNames(a.name, b.name))
+    .map((e) => ({ name: e.name, path: `${folderPath}${sep}${e.name}` }));
 }

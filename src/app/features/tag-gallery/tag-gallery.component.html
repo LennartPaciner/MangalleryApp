@@ -20,24 +20,27 @@
       }
     </h2>
 
-    <div class="weight-filter">
-      <span class="filter-label">Mindestgewicht</span>
-      <mat-slider
-        class="filter-slider"
-        [min]="minWeightLimit"
-        [max]="maxWeightLimit"
-        step="1"
-        discrete
-        showTickMarks
-      >
-        <input
-          matSliderThumb
-          [(ngModel)]="minWeight"
-          (change)="reset()"
-          aria-label="Mindestgewicht"
-        />
-      </mat-slider>
-      <span class="filter-value">{{ minWeight }}</span>
+    <div class="header-actions">
+      <div class="weight-filter">
+        <span class="filter-label">Mindestgewicht</span>
+        <mat-slider
+          class="filter-slider"
+          [min]="minWeightLimit"
+          [max]="maxWeightLimit"
+          step="1"
+          discrete
+          showTickMarks
+        >
+          <input
+            matSliderThumb
+            [(ngModel)]="minWeight"
+            (change)="reset()"
+            aria-label="Mindestgewicht"
+          />
+        </mat-slider>
+        <span class="filter-value">{{ minWeight }}</span>
+      </div>
+      <app-tile-size-toggle />
     </div>
   </div>
 
@@ -50,16 +53,19 @@
       Ordner per Drag &amp; Drop umsortieren – sie übernehmen dabei das Gewicht ihres neuen Nachbarn.
     </p>
     <div
-      class="folder-grid"
+      class="folder-grid compactable"
       cdkDropList
       cdkDropListOrientation="mixed"
       [cdkDropListData]="folders"
       (cdkDropListDropped)="onDrop($event)"
     >
-      @for (folder of folders; track folder.artist + "/" + folder.title) {
+      @for (folder of folders; track folder.artist + "/" + folder.title; let i = $index) {
+        <!-- Platz im Tag: nach Gewicht sortiert, der Gewichtsfilter schneidet nur das Ende ab -->
         <app-folder-tile
           [folder]="folder"
           [showWeight]="true"
+          [rank]="i + 1"
+          [rankHint]="'Platz ' + (i + 1) + (isTop ? ' der Top Galerien' : ' in „' + tag + '“')"
           cdkDrag
           [cdkDragData]="folder"
           (cdkDragStarted)="onDragStarted()"

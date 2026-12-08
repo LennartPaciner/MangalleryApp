@@ -7,6 +7,7 @@ import { TabService } from '../../core/services/tab.service';
 import { FolderTileComponent } from '../../shared/folder-tile/folder-tile.component';
 import { LoadingHintComponent } from '../../shared/loading-hint/loading-hint.component';
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
+import { TileSizeToggleComponent } from '../../shared/tile-size-toggle/tile-size-toggle.component';
 
 /** Ordner werden in Schritten dieser Größe nachgeladen, sobald man ans Ende scrollt */
 const PAGE_SIZE = 50;
@@ -16,7 +17,7 @@ const PAGE_SIZE = 50;
  *  Ein Klick öffnet den Ordner in einem neuen Tab, erst dort werden seine Bilder geladen. */
 @Component({
   selector: 'app-search',
-  imports: [MatIconModule, FolderTileComponent, LoadingHintComponent, MiddleClickDirective],
+  imports: [MatIconModule, FolderTileComponent, LoadingHintComponent, MiddleClickDirective, TileSizeToggleComponent],
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',
 })

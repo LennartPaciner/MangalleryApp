@@ -10,6 +10,7 @@
 .controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
 }
 
@@ -124,12 +125,15 @@
   transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-/* Gewicht oben rechts (Lesestand steht oben links) */
-.weight-badge {
+/* Platz oben rechts (Lesestand steht oben links); das Gewicht steht im Tooltip und im Rechtsklick-Menü */
+.rank-badge {
   position: absolute;
   top: 8px;
   right: 8px;
   min-width: 28px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
   height: 28px;
   display: flex;
   align-items: center;

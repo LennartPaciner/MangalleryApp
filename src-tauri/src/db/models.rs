@@ -23,6 +23,26 @@ pub struct SaveResult {
     pub is_duplicate: bool,
 }
 
+/// Gespeichertes Bild mit seinem (neuen) Dateinamen beim Aktualisieren einer Galerie
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageName {
+    pub id: i64,
+    pub file_name: String,
+}
+
+/// Ergebnis beim Aktualisieren einer Galerie aus einem neuen Ordner
+#[derive(serde::Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplacedImages {
+    /// Bilder der Galerie danach (neu gespeicherte und unverändert übernommene)
+    pub count: usize,
+    /// Entfernte Bilder: im neuen Ordner nicht mehr enthalten
+    pub removed: usize,
+    /// Schon in einer anderen Galerie gespeichert und daher nicht übernommen
+    pub foreign: usize,
+}
+
 /// Ein Ordner (eindeutig über Künstler + Titel) mit Tags, Bildanzahl und Titelbild
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]

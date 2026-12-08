@@ -21,6 +21,7 @@ import { GalleryStateService } from '../../core/services/gallery-state.service';
 import { GalleryImage, ImageSequence, ImageViewService } from '../../core/services/image-view.service';
 import { TabService, ViewerTab } from '../../core/services/tab.service';
 import { loadNumber, loadSetting, saveSetting } from '../../core/utils/settings.utils';
+import { horizontalArrow, isTyping, listenKeydownCapture } from '../../core/utils/keyboard.utils';
 
 const BASE_WIDTH = 1200;
 const ZOOM_STEP = 0.25;
@@ -76,6 +77,9 @@ export class ImageViewComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly location = inject(Location);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly zone = inject(NgZone);
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Meldet die Tastatursteuerung wieder ab */
+  private readonly stopKeys = listenKeydownCapture((event) => this.onKeydown(event));
   /** Endlos-Ansicht: welches Bild gerade die Fenstermitte kreuzt */
   private pageObserver?: IntersectionObserver;
   /** Erkennt, wann ein im Hintergrund geöffneter Tab sichtbar wird */
@@ -107,6 +111,7 @@ export class ImageViewComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.pageObserver?.disconnect();
     this.sizeObserver?.disconnect();
+    this.stopKeys();
   }
 
   get imageSrc(): string | null {
@@ -264,6 +269,34 @@ export class ImageViewComponent implements OnInit, AfterViewInit, OnDestroy {
     this.imageViewService.scrollToIndex = this.imageViewService.currentIndex;
     this.imageViewService.clearSelection();
     this.location.back();
+  }
+
+  /** Pfeil links/rechts blättert wie die Pfeil-Knöpfe (rechts → links: links weiter), in der
+   *  Endlos-Ansicht springt → zum nächsten und ← zum vorigen Bild. Nur in der sichtbaren Ansicht
+   *  (Hauptansicht oder Tab) und nicht beim Tippen oder bei offenem Menü. */
+  private onKeydown(event: KeyboardEvent): void {
+    const arrow = horizontalArrow(event);
+    if (arrow === 0 || !this.isVisible() || isTyping(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (this.mode === 'scroll') {
+      this.scrollStep(arrow);
+    } else {
+      this.step(this.mode === 'rtl' ? -arrow : arrow);
+    }
+  }
+
+  /** Endlos-Ansicht: zum nächsten bzw. vorigen Bild springen */
+  private scrollStep(delta: number): void {
+    const index = this.sequence.currentIndex + delta;
+    if (index < 0 || index >= this.images.length) return;
+    this.sequence.select(index);
+    this.scrollToIndex(index);
+  }
+
+  /** Ausgeblendete Tabs bzw. die Hauptansicht hinter einem Tab (display: none) haben kein offsetParent */
+  private isVisible(): boolean {
+    return this.el.nativeElement.offsetParent !== null;
   }
 
   private step(delta: number): void {

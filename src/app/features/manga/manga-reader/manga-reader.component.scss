@@ -45,6 +45,14 @@
   flex: 1;
 }
 
+.reader-main {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
 .reader-body {
   flex: 1;
   min-height: 0;

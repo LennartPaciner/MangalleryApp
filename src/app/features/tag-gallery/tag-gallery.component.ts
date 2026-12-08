@@ -17,6 +17,7 @@ import { TabService } from '../../core/services/tab.service';
 import { FolderTileComponent } from '../../shared/folder-tile/folder-tile.component';
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
 import { LoadingHintComponent } from '../../shared/loading-hint/loading-hint.component';
+import { TileSizeToggleComponent } from '../../shared/tile-size-toggle/tile-size-toggle.component';
 
 /** Ordner werden in Schritten dieser Größe nachgeladen, sobald man ans Ende scrollt */
 const PAGE_SIZE = 50;
@@ -37,6 +38,7 @@ const PAGE_SIZE = 50;
     FolderTileComponent,
     MiddleClickDirective,
     LoadingHintComponent,
+    TileSizeToggleComponent,
   ],
   templateUrl: './tag-gallery.component.html',
   styleUrl: './tag-gallery.component.scss',

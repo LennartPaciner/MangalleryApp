@@ -1,4 +1,7 @@
-@if (!loading && folder && records.length > 0) {
+@if (error) {
+  <p class="view-hint" role="alert">{{ error }}</p>
+}
+@if (!loading && !deleting && folder && records.length > 0) {
   <app-gallery-grid
     [folder]="folder"
     [records]="records"
@@ -7,7 +10,9 @@
   />
 } @else {
   <div class="image-view-page">
-    @if (loading) {
+    @if (deleting) {
+      <app-loading-hint>„{{ folder?.title }}“ wird gelöscht…</app-loading-hint>
+    } @else if (loading) {
       <app-loading-hint>„{{ folder?.title }}“ wird geladen…</app-loading-hint>
     } @else if (!folder) {
       <p class="view-hint">

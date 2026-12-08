@@ -1,5 +1,6 @@
 :host {
   display: block;
+  position: relative; /* Bezug für den Lade-Spinner */
   height: 100%;
   overflow: hidden;
 }

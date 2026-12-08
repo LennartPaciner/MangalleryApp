@@ -7,4 +7,7 @@ import { Folder, ImageRecord } from './database.service';
 export class GalleryStateService {
   records: ImageRecord[] = [];
   folder: Folder | null = null;
+  /** Ordner wird gerade aus der DB gelöscht – hier statt in der Komponente, damit Ladeanzeige
+   *  und gesperrte Buttons auch nach Wegnavigieren und Zurückkehren noch stimmen */
+  deleting = false;
 }

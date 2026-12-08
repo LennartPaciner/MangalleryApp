@@ -108,8 +108,22 @@ export class AppComponent implements OnInit {
 
   get canClear(): boolean {
     return this.isGallery
-      ? this.galleryState.records.length > 0
+      ? this.galleryState.records.length > 0 && !this.saveJob.saving
       : this.imageViewService.images.length > 0;
+  }
+
+  /** Galerie: geöffneten Ordner aus einem neuen lokalen Ordner aktualisieren (nicht während
+   *  gespeichert wird – sonst liefen zwei Vorgänge auf denselben Bildern) */
+  get canUpdate(): boolean {
+    return this.isGallery && this.galleryState.records.length > 0 && !this.saveJob.saving;
+  }
+
+  updateGallery(): void {
+    this.imageViewService.triggerDbUpdate();
+  }
+
+  get galleryDeleting(): boolean {
+    return this.galleryState.deleting;
   }
 
   toggleDarkMode(): void {

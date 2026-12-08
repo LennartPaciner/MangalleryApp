@@ -9,12 +9,7 @@
   </button>
 
   <div class="left-controls">
-    <span class="image-position">
-      {{ positionText }}
-      @if (imageLoading) {
-        <mat-progress-spinner mode="indeterminate" diameter="20" role="status" aria-label="Bild wird geladen" />
-      }
-    </span>
+    <span class="image-position">{{ positionText }}</span>
     <div class="mode-switch" role="radiogroup" aria-label="Lesemodus">
       @for (m of modes; track m.value) {
         <button
@@ -79,6 +74,13 @@
     <mat-icon>chevron_right</mat-icon>
   </button>
 </div>
+
+<!-- Außerhalb des scrollenden Bereichs, damit der Spinner immer mittig im Fenster steht -->
+@if (imageLoading) {
+  <div class="image-loading-overlay">
+    <mat-progress-spinner mode="indeterminate" diameter="56" role="status" aria-label="Bild wird geladen" />
+  </div>
+}
 
 <!-- Rechtsklick auf das Bild: unsichtbarer Anker an der Mausposition für das Kontextmenü -->
 <div class="menu-anchor" [style.left.px]="menuX" [style.top.px]="menuY" [matMenuTriggerFor]="imageMenu"></div>

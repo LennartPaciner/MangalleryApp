@@ -25,7 +25,7 @@ import { scrollToTile } from '../../../core/utils/scroll.utils';
 import { MiddleClickDirective } from '../../../shared/middle-click.directive';
 
 /** Anzeigedauer der Bestätigung nach dem Speichern von Tags */
-const SNACKBAR_DURATION_MS = 4000;
+const SNACKBAR_DURATION_MS = 3000;
 
 /** Titelbild und Vorschau-Raster eines Ordners – in der Galerie-Ansicht und in Tabs.
  *  Klick öffnet das Bild, Mittelklick oder Kontextmenü öffnen es in einem neuen Tab.

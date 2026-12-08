@@ -25,10 +25,19 @@ export interface MangaChapterPlan {
   files: { name: string; path: string }[];
 }
 
+/** Lokale Bilddatei: Name (bestimmt die Reihenfolge) und Pfad */
+export interface LocalImageFile {
+  name: string;
+  path: string;
+}
+
 /** Ein Bild speichern (im Backend aufbereitet) */
 type SaveStep = () => Promise<SaveResult>;
 
-const STATUS_RESET_MS = 4000;
+/** Abschluss nach allen Bildern (Ergebnisse in Reihenfolge der Schritte); liefert die Ergebnismeldung */
+type FinishStep = (results: SaveResult[], progress: SaveProgress) => Promise<string>;
+
+const STATUS_RESET_MS = 3000;
 /** Anzahl gleichzeitig im Backend verarbeiteter Bilder */
 const SAVE_CONCURRENCY = 4;
 
@@ -44,6 +53,8 @@ export class SaveJobService {
   cancelling = false;
   /** Ordner, in den gerade gespeichert wird */
   target: SaveTarget | null = null;
+  /** Art des laufenden Vorgangs für die Fortschrittsanzeige */
+  label = '';
 
   private readonly databaseService = inject(DatabaseService);
   private resetTimer?: ReturnType<typeof setTimeout>;
@@ -65,7 +76,38 @@ export class SaveJobService {
           this.databaseService.saveImage(target.artist, target.title, buildFileName(image.name, i, folderName), image.path!),
       ),
       target,
+      'Speichere in Datenbank…',
+      (_, progress) => this.assignTags(target, progress),
     );
+  }
+
+  /** Galerie `folder` durch die Bilder eines neuen Ordners ersetzen: neue Bilder werden gespeichert,
+   *  unveränderte (gleicher Inhalt) behalten ihre Daten und bekommen nur den neuen Namen, nicht
+   *  mehr enthaltene werden entfernt. Künstler, Titel und Tags bleiben. Bei Abbruch oder Fehler
+   *  bleibt die Galerie wie sie war (Meldung in der Fortschrittsanzeige). Liefert nach Erfolg die
+   *  Ergebnismeldung – die zeigt der Aufrufer selbst an (Snackbar), die Fortschrittsanzeige nicht –,
+   *  sonst `null`. */
+  async runUpdate(files: LocalImageFile[], folderName: string, folder: Folder): Promise<string | null> {
+    const names = files.map((file, i) => buildFileName(file.name, i, folderName));
+    let result: string | null = null;
+    await this.runSteps(
+      files.map((file, i) => () => this.databaseService.saveImage(folder.artist, folder.title, names[i], file.path)),
+      { ...folder, tags: [] },
+      'Aktualisiere Galerie…',
+      async (results) => {
+        const entries = results.map((r, i) => ({ id: r.id, fileName: names[i] }));
+        const { count, removed, foreign } = await this.databaseService.replaceFolderImages(folder, entries);
+        const added = results.filter((r) => !r.isDuplicate).length;
+        const parts = [`${count} ${count === 1 ? 'Bild' : 'Bilder'}`];
+        if (added > 0) parts.push(`${added} neu`);
+        if (removed > 0) parts.push(`${removed} entfernt`);
+        if (foreign > 0) parts.push(`${foreign} schon in anderer Galerie, übersprungen`);
+        result = `„${folder.title}“ (${folder.artist}) aktualisiert – ${parts.join(', ')}`;
+        return result;
+      },
+      { discardOnError: true, quietDone: true },
+    );
+    return result;
   }
 
   /** Alle Seiten der Kapitel in das Manga-Werk `target` speichern, danach die Tags zuordnen */
@@ -78,12 +120,34 @@ export class SaveJobService {
         ),
       ),
       target,
+      'Speichere in Datenbank…',
+      (_, progress) => this.assignTags(target, progress),
     );
   }
 
-  /** Speichert Bild für Bild (mehrere parallel), danach die Tags; beim Abbrechen wird alles
-   *  bis dahin neu Gespeicherte wieder verworfen */
-  private async runSteps(steps: SaveStep[], target: SaveTarget): Promise<void> {
+  /** Nach dem Speichern: Tags zuordnen und Ergebnis melden */
+  private async assignTags(target: SaveTarget, progress: SaveProgress): Promise<string> {
+    // Erst nach den Bildern: der Ordner existiert dann sicher. Ohne Tags trotzdem melden,
+    // dass sich Ordner geändert haben (z. B. für die Manga-Übersicht).
+    if (target.tags.length > 0) await this.databaseService.addFolderTags(target, target.tags);
+    else this.databaseService.tagsChanged$.next();
+    const newCount = progress.done - progress.duplicates;
+    const parts: string[] = [];
+    if (newCount > 0) parts.push(`${newCount} neu gespeichert`);
+    if (progress.duplicates > 0) parts.push(`${progress.duplicates} bereits vorhanden`);
+    return `${target.artist} – ${target.title}: ${parts.join(', ')}`;
+  }
+
+  /** Speichert Bild für Bild (mehrere parallel), danach `finish`; beim Abbrechen wird alles bis
+   *  dahin neu Gespeicherte wieder verworfen, mit `discardOnError` auch bei einem Fehler.
+   *  Mit `quietDone` verschwindet die Anzeige nach Erfolg sofort (der Aufrufer meldet selbst). */
+  private async runSteps(
+    steps: SaveStep[],
+    target: SaveTarget,
+    label: string,
+    finish: FinishStep,
+    { discardOnError = false, quietDone = false } = {},
+  ): Promise<void> {
     if (this.saving) return;
 
     clearTimeout(this.resetTimer);
@@ -91,24 +155,36 @@ export class SaveJobService {
     this.message = '';
     this.cancelling = false;
     this.target = target;
+    this.label = label;
     const progress: SaveProgress = { done: 0, total: steps.length, duplicates: 0 };
     this.progress = progress;
     // Neu gespeicherte Bilder, um sie beim Abbrechen wieder zu verwerfen (Duplikate gehören anderen)
     const savedIds: number[] = [];
+    const results: SaveResult[] = new Array(steps.length);
     let failed = false;
+    let firstError: unknown = null;
 
     try {
       let next = 0;
-      // Mehrere Bilder parallel: das Backend komprimiert jedes in einem eigenen Thread
+      // Mehrere Bilder parallel: das Backend komprimiert jedes in einem eigenen Thread. Fehler
+      // erst nach dem Ende aller Worker werfen, damit danach keine Ergebnisse mehr eintreffen.
       const worker = async (): Promise<void> => {
         while (next < steps.length && !this.cancelling && !failed) {
-          const saved = await steps[next++]();
-          if (saved.isDuplicate) progress.duplicates++;
-          else savedIds.push(saved.id);
-          progress.done++;
+          const index = next++;
+          try {
+            const saved = await steps[index]();
+            results[index] = saved;
+            if (saved.isDuplicate) progress.duplicates++;
+            else savedIds.push(saved.id);
+            progress.done++;
+          } catch (err) {
+            failed = true; // übrige Worker holen sich keine weiteren Bilder
+            firstError ??= err;
+          }
         }
       };
       await Promise.all(Array.from({ length: SAVE_CONCURRENCY }, worker));
+      if (failed) throw firstError;
 
       if (this.cancelling) {
         const discarded = await this.databaseService.discardImages(target, savedIds);
@@ -117,22 +193,17 @@ export class SaveJobService {
         return;
       }
 
-      // Erst nach den Bildern: der Ordner existiert dann sicher. Ohne Tags trotzdem melden,
-      // dass sich Ordner geändert haben (z. B. für die Manga-Übersicht).
-      if (target.tags.length > 0) await this.databaseService.addFolderTags(target, target.tags);
-      else this.databaseService.tagsChanged$.next();
-      this.state = 'done';
-      const newCount = progress.done - progress.duplicates;
-      const parts: string[] = [];
-      if (newCount > 0) parts.push(`${newCount} neu gespeichert`);
-      if (progress.duplicates > 0) parts.push(`${progress.duplicates} bereits vorhanden`);
-      this.message = `${target.artist} – ${target.title}: ${parts.join(', ')}`;
+      const message = await finish(results, progress);
+      this.state = quietDone ? 'idle' : 'done';
+      this.message = quietDone ? '' : message;
     } catch (err) {
-      failed = true; // übrige Worker holen sich keine weiteren Bilder
       this.state = 'error';
       const msg = err instanceof Error ? err.message : String(err);
       this.message = `Fehler: ${msg.slice(0, 80)}`;
       console.error('SaveJobService.run:', err);
+      if (discardOnError && savedIds.length > 0) {
+        await this.databaseService.discardImages(target, savedIds).catch((e) => console.error('discardImages:', e));
+      }
     } finally {
       this.progress = null;
       this.cancelling = false;

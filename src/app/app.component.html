@@ -109,7 +109,8 @@
       </div>
     }
 
-    @if (tabService.mainActive && (isGallery || isImport)) {
+    <!-- Während ein Ordner gelöscht wird, kein Laden/Löschen eines anderen -->
+    @if (tabService.mainActive && ((isGallery && !galleryDeleting) || isImport)) {
       <div class="fab-group">
         @if (canClear) {
           <button
@@ -120,6 +121,16 @@
             (click)="clearImages()"
           >
             <mat-icon>delete</mat-icon>
+          </button>
+        }
+        @if (canUpdate) {
+          <button
+            mat-fab
+            aria-label="Galerie aus neuem Ordner aktualisieren"
+            title="Bilder durch einen neuen Ordner ersetzen – Künstler, Titel und Tags bleiben"
+            (click)="updateGallery()"
+          >
+            <mat-icon>sync</mat-icon>
           </button>
         }
         <button

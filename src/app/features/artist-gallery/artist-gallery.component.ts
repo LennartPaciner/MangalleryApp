@@ -7,6 +7,7 @@ import { TabService } from '../../core/services/tab.service';
 import { FolderTileComponent } from '../../shared/folder-tile/folder-tile.component';
 import { LoadingHintComponent } from '../../shared/loading-hint/loading-hint.component';
 import { MiddleClickDirective } from '../../shared/middle-click.directive';
+import { TileSizeToggleComponent } from '../../shared/tile-size-toggle/tile-size-toggle.component';
 
 /** Künstler-Galerie (Künstler-Tab): alle Ordner eines Künstlers als Titelbilder, unabhängig von
  *  ihren Tags. Per Drag & Drop lässt sich die Reihenfolge festlegen und bleibt gespeichert; noch
@@ -21,6 +22,7 @@ import { MiddleClickDirective } from '../../shared/middle-click.directive';
     FolderTileComponent,
     LoadingHintComponent,
     MiddleClickDirective,
+    TileSizeToggleComponent,
   ],
   templateUrl: './artist-gallery.component.html',
   styleUrl: './artist-gallery.component.scss',

@@ -21,6 +21,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ChapterInfo, DatabaseService, ImageRecord } from '../../../core/services/database.service';
 import { MangaTab, TabService } from '../../../core/services/tab.service';
 import { loadNumber, loadSetting, saveSetting } from '../../../core/utils/settings.utils';
+import { horizontalArrow, isTyping, listenKeydownCapture } from '../../../core/utils/keyboard.utils';
 import { LoadingHintComponent } from '../../../shared/loading-hint/loading-hint.component';
 
 /** Seitenweise von links nach rechts, von rechts nach links (japanisch) oder endlos scrollen (Webtoon) */
@@ -100,6 +101,8 @@ export class MangaReaderComponent implements OnInit, OnDestroy {
   private loadId = 0;
   /** In dieser Sitzung zu Ende gelesene Kapitel (die Kapitelliste ist evtl. noch nicht neu geladen) */
   private readonly finishedIds = new Set<number>();
+  /** Meldet die Tastatursteuerung wieder ab */
+  private readonly stopKeys = listenKeydownCapture((event) => this.onKeydown(event));
 
   /** Für ein Kapitel geöffnete Tabs schließen sich, sonst geht es zur Kapitelübersicht */
   get backLabel(): string {
@@ -136,6 +139,7 @@ export class MangaReaderComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.observer?.disconnect();
     clearTimeout(this.saveTimer);
+    this.stopKeys();
   }
 
   url(page: ImageRecord): string {
@@ -288,22 +292,44 @@ export class MangaReaderComponent implements OnInit, OnDestroy {
     if (page) this.tabService.open(this.tab.folder, [page], 0);
   }
 
-  /** Pfeiltasten blättern in Leserichtung, Leertaste/Bild ab weiter, Esc zurück zur Übersicht.
-   *  Nur im sichtbaren Tab und nicht beim Tippen oder in offenen Auswahllisten. */
-  @HostListener('document:keydown', ['$event'])
-  onKeydown(event: KeyboardEvent): void {
+  /** Pfeiltasten blättern in Leserichtung (beim Endlos-Scrollen springt → zur nächsten, ← zur
+   *  vorigen Seite), Leertaste/Bild ab weiter, Esc zurück zur Übersicht. Nur im sichtbaren Tab und
+   *  nicht beim Tippen oder in offenen Auswahllisten. Läuft vor den Bedienelementen der Leiste,
+   *  damit z. B. ein zuletzt angeklickter Umschalter die Pfeiltasten nicht für sich nutzt. */
+  private onKeydown(event: KeyboardEvent): void {
     if (!this.isVisible() || isTyping(event)) return;
     if (event.key === 'Escape') {
       this.closed.emit();
       return;
     }
-    if (this.mode === 'scroll') return; // Scrollen übernimmt der Browser
-    const forward = this.mode === 'ltr' ? 'ArrowRight' : 'ArrowLeft';
-    const back = this.mode === 'ltr' ? 'ArrowLeft' : 'ArrowRight';
-    if (event.key === forward || event.key === ' ' || event.key === 'PageDown') this.next();
-    else if (event.key === back || event.key === 'PageUp') this.prev();
-    else return;
+    const arrow = horizontalArrow(event);
+    if (this.mode === 'scroll') {
+      if (arrow === 0) return; // Hoch/Runter, Leertaste usw. scrollt der Browser
+      this.scrollStep(arrow);
+    } else {
+      // Rechts → links: Pfeil links blättert weiter
+      const forward = arrow === (this.mode === 'ltr' ? 1 : -1);
+      if (arrow !== 0) forward ? this.next() : this.prev();
+      else if (event.key === ' ' || event.key === 'PageDown') this.next();
+      else if (event.key === 'PageUp') this.prev();
+      else return;
+    }
     event.preventDefault();
+    event.stopPropagation();
+  }
+
+  /** Endlos-Ansicht: eine Seite weiter oder zurück springen, über Kapitelgrenzen hinweg */
+  private scrollStep(delta: 1 | -1): void {
+    if (this.loading) return;
+    const target = this.tab.page + delta;
+    if (target >= 0 && target < this.pages.length) {
+      this.showPage(target);
+      this.scrollToPage(target);
+    } else if (delta > 0) {
+      this.nextChapter();
+    } else if (this.hasPrevChapter) {
+      void this.openChapter(this.chapters[this.chapterIndex - 1].id, -1);
+    }
   }
 
   /** Seite zeigen, Lesestand speichern und die nächsten Seiten vorladen */
@@ -370,17 +396,4 @@ export class MangaReaderComponent implements OnInit, OnDestroy {
   private isVisible(): boolean {
     return this.el.nativeElement.offsetParent !== null;
   }
-}
-
-/** Eingabefelder und offene Overlays (Auswahllisten, Dialoge) behalten ihre Tasten */
-function isTyping(event: KeyboardEvent): boolean {
-  const target = event.target as HTMLElement | null;
-  if (!target) return false;
-  return (
-    target.isContentEditable ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
-    target.closest('.cdk-overlay-container') !== null ||
-    // Offene Auswahlliste, Menü oder Dialog (alle mit Hintergrund-Overlay)
-    document.querySelector('.cdk-overlay-backdrop') !== null
-  );
 }

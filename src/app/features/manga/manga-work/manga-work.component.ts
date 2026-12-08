@@ -1,10 +1,13 @@
-import { ChangeDetectorRef, Component, HostListener, Input, OnInit, ViewChild, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnInit, ViewChild, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { debounceTime, firstValueFrom, merge } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { ChapterInfo, DatabaseService, NamedTag } from '../../../core/services/database.service';
@@ -12,6 +15,7 @@ import { MangaTab, TabService } from '../../../core/services/tab.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { LoadingHintComponent } from '../../../shared/loading-hint/loading-hint.component';
 import { MiddleClickDirective } from '../../../shared/middle-click.directive';
+import { isTyping } from '../../../core/utils/keyboard.utils';
 import {
   FolderTagsDialogComponent,
   FolderTagsDialogData,
@@ -33,7 +37,10 @@ interface ReadTarget {
 @Component({
   selector: 'app-manga-work',
   imports: [
+    FormsModule,
     MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
     MatChipsModule,
     MatIconModule,
     MatMenuModule,
@@ -55,14 +62,18 @@ export class MangaWorkComponent implements OnInit {
   menuChapter: ChapterInfo | null = null;
   menuX = 0;
   menuY = 0;
+  /** Suche in der Kapitelliste: Kapitelnummer oder Teil des Namens */
+  chapterQuery = '';
 
   @ViewChild(MatMenuTrigger) private menuTrigger!: MatMenuTrigger;
+  @ViewChild('chapterSearch') private chapterSearch?: ElementRef<HTMLInputElement>;
 
   readonly tabService = inject(TabService);
   private readonly databaseService = inject(DatabaseService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     merge(this.databaseService.readingChanged$, this.databaseService.tagsChanged$)
@@ -136,6 +147,35 @@ export class MangaWorkComponent implements OnInit {
     } catch (err) {
       this.error = `Zurücksetzen fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
     }
+  }
+
+  /** Kapitel passend zur Suche. Eine Zahl sucht die Kapitelnummer (auch als Zahl im Namen,
+   *  „12“ findet „Ch. 12“ und „Kapitel 012“, aber nicht „Ch. 120“), sonst Teil des Namens. */
+  get shownChapters(): ChapterInfo[] {
+    const query = this.chapterQuery.trim().toLowerCase();
+    if (!query) return this.chapters;
+    if (/^\d+([.,]\d+)?$/.test(query)) {
+      const wanted = parseFloat(query.replace(',', '.'));
+      return this.chapters.filter((c) => c.number === wanted || numbersIn(c.name).includes(wanted));
+    }
+    return this.chapters.filter((c) => c.name.toLowerCase().includes(query));
+  }
+
+  /** Enter in der Suche: ersten Treffer in neuem Tab lesen */
+  openFirstMatch(): void {
+    const first = this.shownChapters[0];
+    if (first && this.chapterQuery.trim()) this.readChapter(first);
+  }
+
+  /** Strg+F springt in die Kapitelsuche (nur in der sichtbaren Kapitelübersicht) */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    const input = this.chapterSearch?.nativeElement;
+    if (!input || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'f') return;
+    if (this.el.nativeElement.offsetParent === null || (isTyping(event) && event.target !== input)) return;
+    event.preventDefault();
+    input.focus();
+    input.select();
   }
 
   thumbUrl(chapter: ChapterInfo): string | null {
@@ -270,4 +310,9 @@ export class MangaWorkComponent implements OnInit {
       this.error = `Löschen fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
     }
   }
+}
+
+/** Alle Zahlen in einem Kapitelnamen („Vol. 2 Ch. 12.5“ → 2, 12.5) */
+function numbersIn(name: string): number[] {
+  return (name.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => parseFloat(n.replace(',', '.')));
 }

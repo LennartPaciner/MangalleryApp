@@ -21,6 +21,7 @@ import { TabService } from '../../../core/services/tab.service';
 import { compareFileNames } from '../../../core/utils/image-file.utils';
 import { LoadingHintComponent } from '../../../shared/loading-hint/loading-hint.component';
 import { MiddleClickDirective } from '../../../shared/middle-click.directive';
+import { TileSizeToggleComponent } from '../../../shared/tile-size-toggle/tile-size-toggle.component';
 
 type MangaSort = 'weight' | 'recent' | 'added' | 'title' | 'artist';
 
@@ -62,6 +63,7 @@ interface TagCount {
     MatSelectModule,
     LoadingHintComponent,
     MiddleClickDirective,
+    TileSizeToggleComponent,
   ],
   templateUrl: './manga-list.component.html',
   styleUrl: './manga-list.component.scss',
@@ -72,6 +74,8 @@ export class MangaListComponent implements OnInit {
   loaded = false;
   search = '';
   sort: MangaSort = loadSort();
+  /** Platz je Werk, beim Berechnen von `shown` aufgefrischt */
+  private ranks = new Map<MangaSummary, number>();
   /** Gewählte Tags (klein geschrieben) */
   selectedTags = new Set<string>();
   /** Fehler beim Speichern von Gewicht oder Verschiebung */
@@ -127,15 +131,31 @@ export class MangaListComponent implements OnInit {
     return [...counts.values()].sort((a, b) => b.count - a.count || compareFileNames(a.name, b.name));
   }
 
-  /** Werke, die zu Suche und gewählten Tags passen, in der gewählten Reihenfolge */
+  /** Werke, die zu Suche und gewählten Tags passen, in der gewählten Reihenfolge.
+   *  Merkt sich nebenbei den Platz jedes Werks (siehe `rank`). */
   get shown(): MangaSummary[] {
+    const withTags = this.works
+      .filter((w) => {
+        const tags = new Set(w.tags.map((t) => t.toLowerCase()));
+        return [...this.selectedTags].every((t) => tags.has(t));
+      })
+      .sort(comparator(this.sort));
+    this.ranks = new Map(withTags.map((w, i) => [w, i + 1]));
     const q = this.search.trim().toLowerCase();
-    const matching = this.works.filter((w) => {
-      if (q && !`${w.artist} ${w.title}`.toLowerCase().includes(q)) return false;
-      const tags = new Set(w.tags.map((t) => t.toLowerCase()));
-      return [...this.selectedTags].every((t) => tags.has(t));
-    });
-    return matching.sort(comparator(this.sort));
+    return q ? withTags.filter((w) => `${w.artist} ${w.title}`.toLowerCase().includes(q)) : withTags;
+  }
+
+  /** Platz in der gewählten Sortierung – bei Tag-Filter innerhalb dieser Tags (wie in der
+   *  Tag-Galerie). Die Textsuche ändert ihn nicht, sie blendet nur aus. */
+  rank(work: MangaSummary): number {
+    return this.ranks.get(work) ?? 0;
+  }
+
+  rankHint(work: MangaSummary): string {
+    const sortLabel = this.sorts.find((s) => s.value === this.sort)?.label ?? '';
+    const tags = [...this.selectedTags].map((t) => `„${t}“`);
+    const tagPart = tags.length > 0 ? ` mit ${tags.length === 1 ? 'Tag' : 'Tags'} ${tags.join(' + ')}` : '';
+    return `Platz ${this.rank(work)}${tagPart} – Sortierung: ${sortLabel} · Gewicht ${work.weight} (Rechtsklick zum Ändern)`;
   }
 
   get filtered(): boolean {

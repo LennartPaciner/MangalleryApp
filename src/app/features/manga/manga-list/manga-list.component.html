@@ -33,6 +33,7 @@
             }
           </mat-select>
         </mat-form-field>
+        <app-tile-size-toggle />
       </div>
     }
   </div>
@@ -83,7 +84,7 @@
       }
     </p>
     <div
-      class="folder-grid"
+      class="folder-grid compactable"
       cdkDropList
       cdkDropListOrientation="mixed"
       [cdkDropListData]="shown"
@@ -103,7 +104,7 @@
           (appMiddleClick)="openInBackground(work)"
           (contextmenu)="openContextMenu($event, work)"
         >
-          <span class="weight-badge" title="Gewicht (Rechtsklick zum Ändern)">{{ work.weight }}</span>
+          <span class="rank-badge" [title]="rankHint(work)">#{{ rank(work) }}</span>
           @if (coverUrl(work); as cover) {
             <img [src]="cover" [alt]="work.title" loading="lazy" />
           } @else {

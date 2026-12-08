@@ -2,7 +2,7 @@
   <div class="panel" role="status">
     <div class="row">
       <span class="label">
-        {{ job.cancelling ? "Wird abgebrochen…" : "Speichere in Datenbank…" }}
+        {{ job.cancelling ? "Wird abgebrochen…" : job.label }}
       </span>
       <span class="count">{{ p.done }} / {{ p.total }}</span>
     </div>

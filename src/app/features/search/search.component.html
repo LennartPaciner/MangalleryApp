@@ -6,6 +6,7 @@
         <span class="folder-count">{{ total }} Ordner</span>
       }
     </h2>
+    <app-tile-size-toggle />
   </div>
   @if (tags.length > 0) {
     <p class="sort-hint">
@@ -26,11 +27,13 @@
   } @else if (!loaded) {
     <app-loading-hint>Ordner werden gesucht…</app-loading-hint>
   } @else if (folders.length > 0) {
-    <div class="folder-grid">
-      @for (folder of folders; track folder.artist + "/" + folder.title) {
+    <div class="folder-grid compactable">
+      @for (folder of folders; track folder.artist + "/" + folder.title; let i = $index) {
         <app-folder-tile
           [folder]="folder"
           [showWeight]="true"
+          [rank]="i + 1"
+          [rankHint]="'Platz ' + (i + 1) + ' der Suche (Summe der Gewichte)'"
           weightHint="Summe der Gewichte der gesuchten Tags"
           (click)="open(folder)"
           (appMiddleClick)="openInBackground(folder)"

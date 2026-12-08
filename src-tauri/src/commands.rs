@@ -108,6 +108,24 @@ pub fn discard_images(
     with_db(&state, |conn| images::discard(conn, &artist, &title, &ids))
 }
 
+/// Galerie aus einem neuen Ordner aktualisieren, nachdem dessen Bilder mit `save_image` gespeichert
+/// bzw. als vorhanden erkannt wurden (`entries`: ID und Dateiname jedes Bildes des neuen Ordners).
+/// Bilder der Galerie bekommen ihren neuen Namen, nicht mehr enthaltene werden entfernt; Künstler,
+/// Titel und Tags bleiben. Alles in einer Transaktion: bei Fehlern bleibt die Galerie unverändert.
+#[tauri::command(async)]
+pub fn replace_folder_images(
+    state: State<'_, DbState>,
+    artist: String,
+    title: String,
+    entries: Vec<ImageName>,
+) -> Result<ReplacedImages, String> {
+    check_kind(&state, &artist, &title, folders::GALLERY)?;
+    with_db(&state, |conn| images::replace(conn, &artist, &title, &entries))?.ok_or_else(|| {
+        "Der neue Ordner enthält keine Bilder für diese Galerie (alle schon in anderen Ordnern) –          die Galerie bleibt unverändert."
+            .into()
+    })
+}
+
 /// Alle Ordner nach Künstler und Titel sortiert, mit Tags, Bildanzahl und Titelbild
 #[tauri::command]
 pub fn get_folders(state: State<DbState>) -> Result<Vec<FolderSummary>, String> {

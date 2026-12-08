@@ -11,6 +11,22 @@
   width: 250px;
   border-right: 1px solid var(--mat-sys-outline-variant);
   border-radius: 0 16px 16px 0;
+
+  // Großzügigere Menüzeilen (Standard: 48 px hoch, 24-px-Symbole)
+  --mdc-list-list-item-one-line-container-height: 60px;
+  --mdc-list-list-item-leading-icon-size: 26px;
+  --mdc-list-list-item-label-text-size: 17px;
+}
+
+.sidenav .mat-mdc-list-item {
+  margin-bottom: 4px;
+}
+
+// Der Sidenav fokussiert beim Öffnen automatisch den ersten Link, und die
+// Material-Liste hebt jeden :focus wie einen Hover hervor. Die Hervorhebung
+// daher nur bei Tastaturbedienung (:focus-visible) zeigen, nicht bei Mausklick.
+.sidenav .mat-mdc-list-item:focus:not(:focus-visible) {
+  --mdc-list-list-item-focus-state-layer-opacity: 0;
 }
 
 .top-bar {

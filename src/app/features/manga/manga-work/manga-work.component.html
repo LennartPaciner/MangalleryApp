@@ -78,8 +78,37 @@
       </div>
     </header>
 
+    @if (chapters.length > 1) {
+      <div class="chapter-toolbar">
+        <mat-form-field appearance="outline" class="chapter-search" subscriptSizing="dynamic">
+          <mat-icon matPrefix>search</mat-icon>
+          <mat-label>Kapitel suchen – Nummer oder Name</mat-label>
+          <input
+            #chapterSearch
+            matInput
+            [(ngModel)]="chapterQuery"
+            title="Enter liest den ersten Treffer, Esc leert die Suche (Strg+F springt hierher)"
+            (keydown.enter)="openFirstMatch()"
+            (keydown.escape)="chapterQuery = ''"
+          />
+          @if (chapterQuery) {
+            <button matSuffix mat-icon-button aria-label="Suche leeren" (click)="chapterQuery = ''">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </mat-form-field>
+        <span class="chapter-count">
+          @if (chapterQuery.trim()) {
+            {{ shownChapters.length }} von {{ chapters.length }} Kapiteln
+          } @else {
+            {{ chapters.length }} Kapitel
+          }
+        </span>
+      </div>
+    }
+
     <section class="chapter-list" aria-label="Kapitel">
-      @for (chapter of chapters; track chapter.id) {
+      @for (chapter of shownChapters; track chapter.id) {
         <div
           class="chapter-row"
           role="button"
@@ -110,7 +139,11 @@
           </button>
         </div>
       } @empty {
-        <p class="view-hint">Dieses Werk hat noch keine Kapitel.</p>
+        @if (chapters.length > 0) {
+          <p class="view-hint">Kein Kapitel passt zu „{{ chapterQuery.trim() }}“.</p>
+        } @else {
+          <p class="view-hint">Dieses Werk hat noch keine Kapitel.</p>
+        }
       }
     </section>
   </div>

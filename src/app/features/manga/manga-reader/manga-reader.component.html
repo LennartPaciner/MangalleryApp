@@ -27,9 +27,6 @@
     @if (pages.length > 0) {
       {{ tab.page + 1 }} / {{ pages.length }}
     }
-    @if (imageLoading) {
-      <mat-progress-spinner mode="indeterminate" diameter="18" aria-label="Seite wird geladen" />
-    }
   </span>
 
   <span class="spacer"></span>
@@ -80,65 +77,74 @@
   </mat-button-toggle-group>
 </div>
 
-<div
-  #scrollArea
-  class="reader-body"
-  [class.scroll-mode]="mode === 'scroll'"
-  [style.--zoom]="zoom"
-  (wheel)="onWheel($event)"
->
-  @if (loading) {
-    <app-loading-hint>„{{ tab.chapterName }}“ wird geladen…</app-loading-hint>
-  } @else if (pages.length === 0) {
-    <p class="view-hint">Dieses Kapitel hat keine Seiten.</p>
-  } @else if (atEnd) {
-    <div class="end-screen">
-      <mat-icon class="end-icon">done_all</mat-icon>
-      <p>Das war das letzte Kapitel von „{{ tab.folder.title }}“.</p>
-      <div class="end-actions">
-        <button mat-stroked-button (click)="prev()">Letzte Seite</button>
-        <button mat-flat-button (click)="closed.emit()">{{ backLabel }}</button>
-      </div>
-    </div>
-  } @else if (mode === "scroll") {
-    @for (page of pages; track page.id; let i = $index) {
-      <img
-        class="strip-page"
-        [attr.data-index]="i"
-        [src]="url(page)"
-        [style.aspect-ratio]="ratio(page)"
-        [alt]="'Seite ' + (i + 1)"
-        loading="lazy"
-        (contextmenu)="openPageMenu($event, i)"
-      />
-    }
-    <div class="chapter-end">
-      <p>Ende von „{{ tab.chapterName }}“</p>
-      @if (hasNextChapter) {
-        <button mat-flat-button (click)="nextChapter()">
-          Nächstes Kapitel: {{ chapters[chapterIndex + 1].name }}
-          <mat-icon iconPositionEnd>arrow_downward</mat-icon>
-        </button>
-      } @else {
-        <button mat-stroked-button (click)="closed.emit()">{{ backLabel }}</button>
-      }
-    </div>
-  } @else {
-    <div
-      class="page-stage"
-      [class.fit-width]="fit === 'width'"
-      (click)="onPageClick($event)"
-    >
-      <img
-        class="page"
-        [src]="currentSrc"
-        [alt]="'Seite ' + (tab.page + 1)"
-        (load)="loadedSrc = currentSrc"
-        (error)="loadedSrc = currentSrc"
-        (contextmenu)="openPageMenu($event, tab.page)"
-      />
+<!-- Bezug für den Lade-Spinner: bleibt beim Scrollen der Seite stehen -->
+<div class="reader-main">
+  @if (imageLoading && !loading && !atEnd) {
+    <div class="image-loading-overlay">
+      <mat-progress-spinner mode="indeterminate" diameter="56" role="status" aria-label="Seite wird geladen" />
     </div>
   }
+  <div
+    #scrollArea
+    class="reader-body"
+    [class.scroll-mode]="mode === 'scroll'"
+    [style.--zoom]="zoom"
+    (wheel)="onWheel($event)"
+  >
+    @if (loading) {
+      <app-loading-hint>„{{ tab.chapterName }}“ wird geladen…</app-loading-hint>
+    } @else if (pages.length === 0) {
+      <p class="view-hint">Dieses Kapitel hat keine Seiten.</p>
+    } @else if (atEnd) {
+      <div class="end-screen">
+        <mat-icon class="end-icon">done_all</mat-icon>
+        <p>Das war das letzte Kapitel von „{{ tab.folder.title }}“.</p>
+        <div class="end-actions">
+          <button mat-stroked-button (click)="prev()">Letzte Seite</button>
+          <button mat-flat-button (click)="closed.emit()">{{ backLabel }}</button>
+        </div>
+      </div>
+    } @else if (mode === "scroll") {
+      @for (page of pages; track page.id; let i = $index) {
+        <img
+          class="strip-page"
+          [attr.data-index]="i"
+          [src]="url(page)"
+          [style.aspect-ratio]="ratio(page)"
+          [alt]="'Seite ' + (i + 1)"
+          loading="lazy"
+          (contextmenu)="openPageMenu($event, i)"
+        />
+      }
+      <div class="chapter-end">
+        <p>Ende von „{{ tab.chapterName }}“</p>
+        @if (hasNextChapter) {
+          <button mat-flat-button (click)="nextChapter()">
+            Nächstes Kapitel: {{ chapters[chapterIndex + 1].name }}
+            <mat-icon iconPositionEnd>arrow_downward</mat-icon>
+          </button>
+        } @else {
+          <button mat-stroked-button (click)="closed.emit()">{{ backLabel }}</button>
+        }
+      </div>
+    } @else {
+      <div
+        class="page-stage"
+        [class.fit-width]="fit === 'width'"
+        (click)="onPageClick($event)"
+      >
+        <img
+          class="page"
+          [src]="currentSrc"
+          [alt]="'Seite ' + (tab.page + 1)"
+          (load)="loadedSrc = currentSrc"
+          (error)="loadedSrc = currentSrc"
+          (contextmenu)="openPageMenu($event, tab.page)"
+        />
+      </div>
+    }
+  </div>
+
 </div>
 
 <!-- Rechtsklick auf eine Seite: unsichtbarer Anker an der Mausposition für das Kontextmenü -->

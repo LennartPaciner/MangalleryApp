@@ -204,6 +204,22 @@ export interface SaveResult {
   isDuplicate: boolean;
 }
 
+/** Gespeichertes Bild mit seinem Dateinamen im neuen Ordner (Aktualisieren einer Galerie) */
+export interface ImageName {
+  id: number;
+  fileName: string;
+}
+
+/** Ergebnis beim Aktualisieren einer Galerie aus einem neuen Ordner */
+export interface ReplacedImages {
+  /** Bilder der Galerie danach */
+  count: number;
+  /** Entfernt, weil im neuen Ordner nicht mehr enthalten */
+  removed: number;
+  /** Schon in einer anderen Galerie gespeichert, daher nicht übernommen */
+  foreign: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DatabaseService {
   /** Meldet, dass sich Tags oder Tag-Zuordnungen geändert haben, damit offene Ansichten
@@ -395,6 +411,13 @@ export class DatabaseService {
    *  ein dadurch leerer, neuer Ordner wird mit entfernt. Liefert die Anzahl verworfener Bilder. */
   discardImages({ artist, title }: Folder, ids: number[]): Promise<number> {
     return invoke<number>('discard_images', { artist, title, ids });
+  }
+
+  /** Galerie auf den Inhalt eines neuen Ordners bringen, nachdem dessen Bilder mit `saveImage`
+   *  gespeichert wurden: Bilder bekommen ihren neuen Namen, nicht mehr enthaltene werden entfernt.
+   *  Künstler, Titel und Tags bleiben. */
+  replaceFolderImages({ artist, title }: Folder, entries: ImageName[]): Promise<ReplacedImages> {
+    return this.changeTags<ReplacedImages>('replace_folder_images', { artist, title, entries });
   }
 
   /** Einen Ordner samt Bildern aus der Datenbank löschen; liefert die Anzahl gelöschter Bilder */

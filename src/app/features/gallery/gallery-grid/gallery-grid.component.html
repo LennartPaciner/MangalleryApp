@@ -1,6 +1,7 @@
 <div class="folder-header">
   <div
     class="title-image"
+    [title]="folder.artist + ' – ' + folder.title"
     (click)="openImage.emit(0)"
     (contextmenu)="openContextMenu($event, 0)"
     (appMiddleClick)="openInTab.emit(0)"

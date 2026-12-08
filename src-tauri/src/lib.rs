@@ -96,6 +96,7 @@ pub fn run() {
             commands::set_folder_tags,
             commands::save_image,
             commands::discard_images,
+            commands::replace_folder_images,
             commands::delete_folder,
             commands::get_db_info,
             commands::clear_database,

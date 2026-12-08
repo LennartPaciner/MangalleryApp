@@ -280,6 +280,68 @@ body {
   gap: 24px;
 }
 
+/* Kompakte Ansicht der Übersichten (Umschalter in der Kopfzeile, Klasse am <html>): Titelbilder auf
+   ein Viertel (75 × 112 statt 300 × 450 px), ohne Titel, Gewicht und Lesestand – Künstler und Titel
+   zeigt der Tooltip beim Drüberfahren. Nur Raster mit .compactable (nicht die Startseite). */
+.compact-tiles .folder-grid.compactable {
+  grid-template-columns: repeat(auto-fill, 75px);
+  gap: 10px;
+}
+
+.compact-tiles .compactable .title-image,
+.compact-tiles .title-image.cdk-drag-preview {
+  width: 75px;
+  height: 112px;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  contain-intrinsic-size: 75px 112px;
+}
+
+.compact-tiles .compactable .title-image:hover {
+  transform: scale(1.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.compact-tiles .compactable .title-info,
+.compact-tiles .compactable .weight-badge,
+.compact-tiles .compactable .rank-badge,
+.compact-tiles .compactable .read-badge,
+.compact-tiles .cdk-drag-preview .title-info,
+.compact-tiles .cdk-drag-preview .weight-badge,
+.compact-tiles .cdk-drag-preview .rank-badge,
+.compact-tiles .cdk-drag-preview .read-badge {
+  display: none;
+}
+
+/* Kopfzeile: mehrere Bedienelemente rechts nebeneinander */
+.header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* Großer Lade-Spinner mitten über der Bildfläche (Galerie-Vollbild, Manga-Leseansicht), solange das
+   Bild noch lädt – etwa wenn die Datenbank gerade aufwacht. Erscheint erst nach kurzer Verzögerung,
+   damit er bei schnell geladenen Bildern nicht aufblitzt. Braucht einen positionierten Vorfahren. */
+.image-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  animation: image-loading-fade-in 0.2s ease 0.25s forwards;
+}
+
+@keyframes image-loading-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
 .tile-placeholder {
   width: 100%;
   height: 100%;
