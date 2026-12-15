@@ -82,6 +82,7 @@ pub fn run() {
             commands::set_chapter_progress,
             commands::reset_chapter_progress,
             commands::reset_work_progress,
+            commands::mark_work_read,
             commands::delete_chapter,
             commands::scan_manga_folder,
             commands::save_manga_page,

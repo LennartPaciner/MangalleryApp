@@ -311,6 +311,12 @@ export class DatabaseService {
     this.readingChanged$.next();
   }
 
+  /** Ganzes Werk als gelesen markieren */
+  async markWorkRead({ artist, title }: Folder): Promise<void> {
+    await invoke<void>('mark_work_read', { artist, title });
+    this.readingChanged$.next();
+  }
+
   /** Kapitel samt Seiten löschen; war es das letzte, wird das Werk mit gelöscht */
   deleteChapter(chapterId: number): Promise<DeletedChapter> {
     return this.changeTags<DeletedChapter>('delete_chapter', { chapterId });

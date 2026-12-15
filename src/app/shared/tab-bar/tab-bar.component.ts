@@ -1,4 +1,13 @@
-import { ChangeDetectorRef, Component, HostListener, Input, ViewChild, inject } from '@angular/core';
+import {
+  AfterViewChecked,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+  Input,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
@@ -27,7 +36,7 @@ interface TabPreview {
   templateUrl: './tab-bar.component.html',
   styleUrl: './tab-bar.component.scss',
 })
-export class TabBarComponent {
+export class TabBarComponent implements AfterViewChecked {
   /** Beschriftung und Icon des Hauptansicht-Tabs (je nach aktueller Seite) */
   @Input({ required: true }) mainTitle!: string;
   @Input({ required: true }) mainIcon!: string;
@@ -36,6 +45,10 @@ export class TabBarComponent {
   private readonly databaseService = inject(DatabaseService);
   private readonly cdr = inject(ChangeDetectorRef);
   @ViewChild(MatMenuTrigger) private menuTrigger!: MatMenuTrigger;
+  @ViewChild('bar') private bar?: ElementRef<HTMLElement>;
+
+  /** Tab, auf den die Leiste zuletzt zentriert wurde (undefined = noch keiner) */
+  private centeredId: number | null | undefined = undefined;
 
   /** Tab und Mausposition des offenen Kontextmenüs */
   contextTab: AppTab | null = null;
@@ -128,6 +141,30 @@ export class TabBarComponent {
 
   private isTop(tag: string): boolean {
     return tag.toLowerCase() === TOP_TAG;
+  }
+
+  /** Wechselt der aktive Tab (Klick, Tastatur, neu geöffnet oder geschlossen), rückt die Leiste
+   *  ihn in die Mitte – so bleiben die Nachbarn auf beiden Seiten sichtbar */
+  ngAfterViewChecked(): void {
+    const id = this.tabService.activeId;
+    if (id === this.centeredId) return;
+    this.centeredId = id;
+    this.centerActive();
+  }
+
+  /** Klick auf einen Tab; ist er schon aktiv, wird die Leiste trotzdem auf ihn zentriert */
+  select(tab: AppTab | null): void {
+    if ((tab?.id ?? null) === this.tabService.activeId) this.centerActive();
+    else this.tabService.activate(tab);
+  }
+
+  private centerActive(): void {
+    const bar = this.bar?.nativeElement;
+    const active = bar?.querySelector<HTMLElement>('.tab.active');
+    if (!bar || !active) return;
+    const offset = active.getBoundingClientRect().left - bar.getBoundingClientRect().left;
+    const left = bar.scrollLeft + offset - (bar.clientWidth - active.offsetWidth) / 2;
+    bar.scrollTo({ left, behavior: 'smooth' });
   }
 
   /** Beim Verlassen der Leiste oder bei einem Klick verschwindet die Vorschau */

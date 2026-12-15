@@ -1,8 +1,0 @@
-Next Steps April 26
-==========
-
--github hochladen als final produkt und neues thema (sprachapp) anfangen + überlegen wie den github aufbauen und pflegen
-
-
--> übernext dann wenn fertig nen lokalen denoiser für bilder entwickeln mit UI und über GPU oder CPU
-

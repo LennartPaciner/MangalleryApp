@@ -244,6 +244,12 @@ pub fn reset_work_progress(state: State<DbState>, artist: String, title: String)
     with_db(&state, |conn| manga::reset_work_progress(conn, &artist, &title))
 }
 
+/// Ganzes Werk als gelesen markieren
+#[tauri::command]
+pub fn mark_work_read(state: State<DbState>, artist: String, title: String) -> Result<(), String> {
+    with_db(&state, |conn| manga::mark_work_read(conn, &artist, &title))
+}
+
 /// Kapitel samt Seiten löschen; war es das letzte, wird das Werk mit gelöscht
 #[tauri::command(async)]
 pub fn delete_chapter(state: State<'_, DbState>, chapter_id: i64) -> Result<DeletedChapter, String> {

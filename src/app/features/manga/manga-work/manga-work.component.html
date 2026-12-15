@@ -70,6 +70,12 @@
               Alles ungelesen
             </button>
           }
+          @if (hasUnread) {
+            <button mat-stroked-button title="Alle Kapitel als gelesen markieren" (click)="markAllRead()">
+              <mat-icon>done_all</mat-icon>
+              Alles gelesen
+            </button>
+          }
         </div>
 
         @if (error) {

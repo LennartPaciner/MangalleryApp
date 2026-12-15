@@ -299,6 +299,21 @@ pub fn reset_work_progress(conn: &Connection, artist: &str, title: &str) -> Resu
     Ok(())
 }
 
+/// Ganzes Werk als gelesen markieren: alle noch nicht beendeten Kapitel auf ihre letzte Seite.
+/// Bereits gelesene behalten ihren Zeitpunkt.
+pub fn mark_work_read(conn: &Connection, artist: &str, title: &str) -> Result<()> {
+    conn.execute(
+        "INSERT INTO chapter_reads (chapter_id, page, finished, read_at) \
+         SELECT c.id, MAX((SELECT COUNT(*) FROM images i WHERE i.chapter_id = c.id) - 1, 0), 1, datetime('now') \
+         FROM chapters c LEFT JOIN chapter_reads r ON r.chapter_id = c.id \
+         WHERE c.artist = ?1 AND c.title = ?2 AND COALESCE(r.finished, 0) = 0 \
+         ON CONFLICT (chapter_id) DO UPDATE SET \
+            page = excluded.page, finished = 1, read_at = excluded.read_at",
+        params![artist, title],
+    )?;
+    Ok(())
+}
+
 /// Kapitel samt Seiten löschen (Bilddaten und Lesestand über ON DELETE CASCADE). War es das
 /// letzte Kapitel, wird das Werk mit gelöscht, statt leer stehen zu bleiben.
 pub fn delete_chapter(conn: &mut Connection, chapter_id: i64) -> Result<DeletedChapter> {
@@ -555,6 +570,14 @@ mod tests {
         // Ganzes Werk ungelesen: kein Lesestand mehr, Kapitel bleiben
         reset_work_progress(&conn, "Autor", "Werk").unwrap();
         assert!(super::chapters(&conn, "Autor", "Werk").unwrap().iter().all(|c| c.page.is_none() && !c.finished));
+        set_progress(&conn, chapters[0].id, 0, true).unwrap();
+
+        // Ganzes Werk gelesen: alle Kapitel beendet, auf ihrer letzten Seite
+        set_progress(&conn, chapters[1].id, 0, false).unwrap();
+        mark_work_read(&conn, "Autor", "Werk").unwrap();
+        let read = super::chapters(&conn, "Autor", "Werk").unwrap();
+        assert!(read.iter().all(|c| c.finished && c.page == Some(c.page_count - 1)));
+        reset_work_progress(&conn, "Autor", "Werk").unwrap();
         set_progress(&conn, chapters[0].id, 0, true).unwrap();
 
         // Verwerfen entfernt leere Kapitel, Löschen das ganze Werk samt Lesestand

@@ -118,6 +118,11 @@
             [attr.aria-label]="
               isGallery ? 'Ordner aus Datenbank löschen' : 'Bilder entfernen'
             "
+            [title]="
+              isGallery
+                ? 'Geöffneten Ordner nach Rückfrage endgültig aus der Datenbank löschen'
+                : 'Geladene Bilder aus der Ansicht entfernen – die Dateien bleiben erhalten'
+            "
             (click)="clearImages()"
           >
             <mat-icon>delete</mat-icon>
@@ -137,6 +142,11 @@
           mat-fab
           [attr.aria-label]="
             isGallery ? 'Ordner aus Datenbank laden' : 'Bilder hinzufügen'
+          "
+          [title]="
+            isGallery
+              ? 'Einen gespeicherten Ordner aus der Datenbank öffnen'
+              : 'Einen lokalen Ordner auswählen und seine Bilder laden'
           "
           (click)="isGallery ? openDbPicker() : openGalleryPicker()"
         >

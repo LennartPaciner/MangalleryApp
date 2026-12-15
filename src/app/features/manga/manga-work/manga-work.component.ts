@@ -149,6 +149,30 @@ export class MangaWorkComponent implements OnInit {
     }
   }
 
+  /** Mindestens ein Kapitel ist noch nicht zu Ende gelesen */
+  get hasUnread(): boolean {
+    return this.chapters.some((c) => !c.finished);
+  }
+
+  /** Ganzes Werk als gelesen markieren (mit Rückfrage) */
+  async markAllRead(): Promise<void> {
+    const dialogRef = this.dialog.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, {
+      data: {
+        title: 'Alles als gelesen markieren',
+        message: `Alle ${this.chapters.length} Kapitel von „${this.tab.folder.title}“ werden als gelesen markiert.`,
+        hint: 'Gemerkte Seiten angefangener Kapitel gehen dabei verloren.',
+        confirmLabel: 'Als gelesen markieren',
+      },
+    });
+    if (!(await firstValueFrom(dialogRef.afterClosed()))) return;
+    try {
+      await this.databaseService.markWorkRead(this.tab.folder);
+      await this.load();
+    } catch (err) {
+      this.error = `Markieren fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+
   /** Kapitel passend zur Suche. Eine Zahl sucht die Kapitelnummer (auch als Zahl im Namen,
    *  „12“ findet „Ch. 12“ und „Kapitel 012“, aber nicht „Ch. 120“), sonst Teil des Namens. */
   get shownChapters(): ChapterInfo[] {
