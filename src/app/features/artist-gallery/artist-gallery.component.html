@@ -1,0 +1,72 @@
+<div class="gallery-page">
+  <div class="gallery-page-header">
+    <h2>
+      <mat-icon>person</mat-icon> {{ artist }}
+      @if (loaded) {
+        <span class="folder-count">
+          {{ folders.length }} {{ folders.length === 1 ? "Galerie" : "Galerien" }}
+          @if (mangas.length > 0) {
+            · {{ mangas.length }} {{ mangas.length === 1 ? "Manga" : "Mangas" }}
+          }
+        </span>
+      }
+    </h2>
+    <app-tile-size-toggle />
+  </div>
+
+  @if (moveError) {
+    <p class="move-error error-text">{{ moveError }}</p>
+  }
+
+  @if (!loaded) {
+    <app-loading-hint>Ordner von {{ artist }} werden geladen…</app-loading-hint>
+  } @else if (folders.length === 0 && mangas.length === 0) {
+    <p class="view-hint">Keine Ordner von {{ artist }} in der Datenbank.</p>
+  } @else {
+    @if (folders.length > 0) {
+      <p class="sort-hint">
+        Ordner per Drag &amp; Drop umsortieren – die Reihenfolge bleibt gespeichert. Noch nicht
+        einsortierte stehen dahinter, nach dem höchsten Tag-Gewicht des Ordners.
+      </p>
+      <div
+        class="folder-grid compactable"
+        cdkDropList
+        cdkDropListOrientation="mixed"
+        [cdkDropListData]="folders"
+        (cdkDropListDropped)="onDrop($event)"
+      >
+        @for (folder of folders; track folder.artist + "/" + folder.title; let i = $index) {
+          <app-folder-tile
+            [folder]="folder"
+            [showWeight]="true"
+            [rank]="i + 1"
+            [rankHint]="'Platz ' + (i + 1) + ' der Galerien von ' + artist"
+            weightHint="Höchstes Tag-Gewicht dieses Ordners"
+            cdkDrag
+            [cdkDragData]="folder"
+            (cdkDragStarted)="onDragStarted()"
+            (click)="open(folder)"
+            (mousedown)="onMouseDown()"
+            (appMiddleClick)="openInBackground(folder)"
+          />
+        }
+      </div>
+    }
+
+    @if (mangas.length > 0) {
+      <h3 class="section-title"><mat-icon>menu_book</mat-icon> Mangas</h3>
+      <div class="folder-grid compactable">
+        @for (work of mangas; track work.title; let i = $index) {
+          <app-folder-tile
+            [folder]="work"
+            [rank]="i + 1"
+            [rankHint]="'Platz ' + (i + 1) + ' der Mangas von ' + artist"
+            (click)="openManga(work)"
+            (mousedown)="onMouseDown()"
+            (appMiddleClick)="openManga(work, false)"
+          />
+        }
+      </div>
+    }
+  }
+</div>

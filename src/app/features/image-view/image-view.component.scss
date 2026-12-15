@@ -1,15 +1,15 @@
 :host {
   display: block;
+  position: relative; /* Bezug für den Lade-Spinner */
   height: 100%;
   overflow: hidden;
 }
 
 .image-view-container {
   display: flex;
-  flex-direction: row;
   align-items: flex-start;
   justify-content: center;
-  padding: 0;
+  gap: 12px;
   background-color: var(--mat-sidenav-content-background-color);
   height: 100%;
   overflow-y: auto;
@@ -18,57 +18,11 @@
 .image-view-container img {
   display: block;
   flex-shrink: 0;
+  height: auto;
   cursor: pointer;
 }
 
-.nav-left {
-  position: sticky;
-  top: calc(50% - 18px);
-  margin-right: 12px;
-  flex-shrink: 0;
-  background: rgba(128, 128, 128, 0.2);
-  border: none;
-  color: inherit;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s ease;
-}
-
-.nav-left:hover {
-  background: rgba(128, 128, 128, 0.4);
-}
-
-.nav-right {
-  position: sticky;
-  top: calc(50% - 18px);
-  margin-left: 12px;
-  flex-shrink: 0;
-  background: rgba(128, 128, 128, 0.2);
-  border: none;
-  color: inherit;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s ease;
-}
-
-.nav-right:hover {
-  background: rgba(128, 128, 128, 0.4);
-}
-
-.close-button {
-  position: sticky;
-  top: 8px;
-  margin-left: 12px;
+.round-button {
   flex-shrink: 0;
   background: rgba(128, 128, 128, 0.2);
   border: none;
@@ -84,74 +38,88 @@
   transition: background 0.15s ease;
 }
 
-.close-button:hover {
+.round-button:hover {
   background: rgba(128, 128, 128, 0.4);
 }
 
-.right-controls {
+.nav-button {
+  position: sticky;
+  top: calc(50% - 18px);
+}
+
+.side-button,
+.right-controls,
+.left-controls {
   position: sticky;
   top: 8px;
-  margin-left: 12px;
+}
+
+/* Positionsanzeige mit dem Lesemodus darunter */
+.left-controls {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-switch {
+  display: flex;
+  gap: 4px;
+
+  .round-button mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  .round-button.active {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+  }
+}
+
+/* Endlos: alle Bilder untereinander */
+.strip {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 48px;
+
+  img {
+    cursor: default;
+  }
+}
+
+.right-controls {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.control-button {
-  background: rgba(128, 128, 128, 0.2);
-  border: none;
-  color: inherit;
-  font-size: 20px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s ease;
-}
-
-.control-button:hover {
-  background: rgba(128, 128, 128, 0.4);
-}
-
-.side-button {
-  position: sticky;
-  top: 8px;
-  margin-right: 12px;
-  flex-shrink: 0;
-  background: rgba(128, 128, 128, 0.2);
-  border: none;
-  color: inherit;
-  font-size: 20px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s ease;
-}
-
-.side-button:hover {
-  background: rgba(128, 128, 128, 0.4);
-}
-
+/* Gut sichtbar wie die Buttons: Pille mit gleichem Hintergrund */
 .image-position {
-  position: sticky;
-  top: 8px;
-  align-self: flex-start;
   flex-shrink: 0;
-  height: 36px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: rgba(128, 128, 128, 0.2);
   display: flex;
   align-items: center;
-  margin-right: 12px;
-  font-size: 18px;
-  color: inherit;
-  opacity: 0.7;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   user-select: none;
+}
+
+/* Unsichtbarer Anker für das Kontextmenü an der Mausposition */
+.menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }

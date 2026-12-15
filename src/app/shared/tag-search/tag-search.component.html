@@ -1,0 +1,56 @@
+<div class="tag-search" (click)="input.focus()">
+  @if (selected.length > 0) {
+    <mat-chip-set class="search-chips" aria-label="Gesuchte Tags">
+      @for (tag of selected; track tag.id) {
+        <mat-chip (removed)="remove(tag)">
+          {{ tag.name }}
+          <button matChipRemove [attr.aria-label]="tag.name + ' entfernen'">
+            <mat-icon>cancel</mat-icon>
+          </button>
+        </mat-chip>
+      }
+    </mat-chip-set>
+  }
+  <input
+    #input
+    class="search-input"
+    [placeholder]="selected.length > 0 ? 'Weiterer Tag…' : 'Nach Tags suchen…'"
+    aria-label="Tags für die Suche"
+    [matAutocomplete]="tagAuto"
+    (input)="query = input.value"
+    (focus)="onFocus()"
+    (keydown.enter)="onEnter($event)"
+    (keydown.backspace)="onBackspace()"
+  />
+  <button
+    mat-icon-button
+    class="search-button"
+    [disabled]="selected.length === 0"
+    title="Ordner mit allen gewählten Tags suchen"
+    aria-label="Suchen"
+    (click)="search(); $event.stopPropagation()"
+  >
+    <mat-icon>search</mat-icon>
+  </button>
+</div>
+<button
+  mat-icon-button
+  class="clear-button"
+  [disabled]="selected.length === 0 && !query"
+  title="Alle Tags aus der Suche entfernen"
+  aria-label="Suche leeren"
+  (click)="clear()"
+>
+  <mat-icon>clear_all</mat-icon>
+</button>
+
+<mat-autocomplete #tagAuto="matAutocomplete" class="tall-autocomplete" (optionSelected)="onSelected($event)">
+  @for (tag of suggestions; track tag.id) {
+    <mat-option [value]="tag">
+      {{ tag.name }} <span class="option-count">({{ tag.folderCount }})</span>
+    </mat-option>
+  }
+  @if (noMatch) {
+    <mat-option disabled>Kein Tag passt zu „{{ query.trim() }}“</mat-option>
+  }
+</mat-autocomplete>

@@ -1,0 +1,15 @@
+@if (coverUrl; as cover) {
+  <img [src]="cover" [alt]="folder.title" loading="lazy" />
+} @else {
+  <div class="tile-placeholder"></div>
+}
+@if (showWeight && folder.weight !== null) {
+  <span class="weight-badge" [title]="weightHint">{{ folder.weight }}</span>
+}
+@if (rank !== null) {
+  <span class="weight-badge rank-badge" [title]="rankHint || 'Platz ' + rank">#{{ rank }}</span>
+}
+<div class="title-info">
+  <span class="title-name">{{ folder.artist }} – {{ folder.title }}</span>
+  <span class="title-count">{{ folder.imageCount }} {{ folder.kind === "manga" ? "Seiten" : "Bilder" }}</span>
+</div>

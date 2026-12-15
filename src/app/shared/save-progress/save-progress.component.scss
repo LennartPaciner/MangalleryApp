@@ -1,0 +1,73 @@
+/* Unten mittig über allen Seiten und Tabs, kollidiert nicht mit den Buttons unten rechts */
+:host {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+}
+
+.panel {
+  width: 360px;
+  padding: 12px 16px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.folder {
+  margin-top: -6px;
+  font-size: 13px;
+  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Abbrechen-Button bündig mit dem rechten Rand (Button hat eigenen Innenabstand) */
+.actions {
+  margin-right: -8px;
+}
+
+.detail {
+  font-size: 13px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.result {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.result mat-icon {
+  flex-shrink: 0;
+  color: var(--mat-sys-primary);
+}
+
+.result.error mat-icon {
+  color: var(--mat-sys-error);
+}

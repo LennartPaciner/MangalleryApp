@@ -1,0 +1,93 @@
+<div #bar class="tab-bar" role="tablist" (mouseleave)="hidePreview()">
+  <div
+    class="tab"
+    role="tab"
+    [class.active]="tabService.mainActive"
+    [attr.aria-selected]="tabService.mainActive"
+    (click)="select(null)"
+    (mouseenter)="onTabEnter($event, null)"
+    (mousedown)="hidePreview()"
+  >
+    <mat-icon class="tab-icon">{{ mainIcon }}</mat-icon>
+    <span class="tab-label">{{ mainTitle }}</span>
+  </div>
+  <div
+    class="tab-list"
+    cdkDropList
+    cdkDropListOrientation="horizontal"
+    cdkDropListLockAxis="x"
+    (cdkDropListDropped)="onDrop($event)"
+  >
+    @for (tab of tabService.tabs; track tab.id) {
+      <div
+        class="tab"
+        cdkDrag
+        cdkDragBoundary=".tab-bar"
+        (cdkDragStarted)="onDragStarted()"
+        role="tab"
+        [class.active]="tab.id === tabService.activeId"
+        [attr.aria-selected]="tab.id === tabService.activeId"
+        [attr.aria-label]="ariaLabel(tab)"
+        (click)="select(tab)"
+        (mouseenter)="onTabEnter($event, tab)"
+        (mousedown)="hidePreview()"
+        (appMiddleClick)="tabService.close(tab)"
+        (contextmenu)="openContextMenu($event, tab)"
+      >
+        @if (thumb(tab); as src) {
+          <img class="tab-thumb" [src]="src" alt="" draggable="false" />
+        } @else {
+          <mat-icon class="tab-icon">{{ icon(tab) }}</mat-icon>
+        }
+        <span class="tab-label">{{ label(tab) }}</span>
+        <button class="tab-close" aria-label="Tab schließen" (click)="closeTab($event, tab)">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Unsichtbarer Anker an der Mausposition, an dem das Kontextmenü aufgeht -->
+<div class="menu-anchor" [style.left.px]="menuX" [style.top.px]="menuY" [matMenuTriggerFor]="tabMenu"></div>
+<mat-menu #tabMenu="matMenu">
+  @if (contextTab; as tab) {
+    <button mat-menu-item [disabled]="tabService.tabs[0] === tab" (click)="tabService.moveToStart(tab)">
+      <mat-icon>first_page</mat-icon>
+      <span>An den Anfang verschieben</span>
+    </button>
+    <button
+      mat-menu-item
+      [disabled]="tabService.tabs[tabService.tabs.length - 1] === tab"
+      (click)="tabService.moveToEnd(tab)"
+    >
+      <mat-icon>last_page</mat-icon>
+      <span>Ans Ende verschieben</span>
+    </button>
+  }
+</mat-menu>
+
+<!-- Vorschau des überfahrenen Tabs, wie in Chrome und Firefox -->
+@if (preview; as p) {
+  <div class="tab-preview" [style.left.px]="p.left" [style.top.px]="p.top">
+    @if (p.tab; as tab) {
+      <div class="preview-text">
+        <div class="preview-title">{{ label(tab) }}</div>
+        <div class="preview-subtitle">{{ subtitle(tab) }}</div>
+      </div>
+      @let thumbs = previewThumbs(tab);
+      @if (thumbs.length > 0) {
+        <div class="preview-image" [class.mosaic]="thumbs.length > 1">
+          @for (src of thumbs; track $index) {
+            <img [src]="src" alt="" />
+          }
+        </div>
+      }
+    } @else {
+      <div class="preview-text">
+        <div class="preview-title">{{ mainTitle }}</div>
+        <div class="preview-subtitle">Hauptansicht</div>
+      </div>
+    }
+  </div>
+}

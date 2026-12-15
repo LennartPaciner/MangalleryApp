@@ -1,0 +1,131 @@
+<div class="card-page manga-import-page">
+  <nav class="import-mode" aria-label="Art des Imports">
+    <a mat-stroked-button routerLink="/import">
+      <mat-icon>photo_library</mat-icon>
+      Galerie
+    </a>
+    <a mat-flat-button routerLink="/import/manga" aria-current="page">
+      <mat-icon>menu_book</mat-icon>
+      Manga
+    </a>
+  </nav>
+
+  @if (importer.scanning) {
+    <app-loading-hint>Werk-Ordner wird eingelesen…</app-loading-hint>
+  } @else if (importer.scan) {
+    @let scan = importer.scan;
+    <section class="card work-card">
+      <div class="work-cover title-image">
+        @if (importer.coverSrc) {
+          <img [src]="importer.coverSrc" alt="Erste Seite" />
+        } @else {
+          <div class="tile-placeholder"></div>
+        }
+      </div>
+      <div class="work-info">
+        <h2>{{ scan.name }}</h2>
+        <p class="card-hint">
+          Übergeordneter Ordner: {{ scan.parentName || "–" }}<br />
+          {{ importer.includedChapters.length }} von {{ importer.chapters.length }} Kapiteln gewählt ·
+          {{ importer.pageCount }} Seiten
+        </p>
+        @if (scan.ignoredFiles > 0) {
+          <p class="card-hint warn-text">
+            {{ scan.ignoredFiles }} {{ scan.ignoredFiles === 1 ? "Bild liegt" : "Bilder liegen" }} direkt im
+            Werk-Ordner neben den Kapitel-Ordnern und {{ scan.ignoredFiles === 1 ? "wird" : "werden" }} nicht übernommen.
+          </p>
+        }
+        <div class="work-actions">
+          <button mat-flat-button [disabled]="!canSave" (click)="save()">
+            <mat-icon>save</mat-icon>
+            Speichern…
+          </button>
+          <button mat-stroked-button [disabled]="saveJob.saving" (click)="pick()">
+            <mat-icon>folder_open</mat-icon>
+            Anderen Ordner wählen…
+          </button>
+        </div>
+        @if (saveJob.saving) {
+          <p class="card-hint">Es wird gerade gespeichert – danach ist das nächste Werk dran.</p>
+        } @else if (duplicateNames.size > 0) {
+          <p class="card-hint error-text">Kapitelnamen müssen eindeutig sein – doppelte sind markiert.</p>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Kapitel</h2>
+      <p class="card-hint">
+        Reihenfolge nach Kapitelnummer, ohne Nummer nach Name. Name und Nummer lassen sich vor dem
+        Speichern anpassen. Bereits gespeicherte Seiten werden beim erneuten Import übersprungen.
+      </p>
+      <div class="table-scroll">
+        <table class="chapter-table">
+          <thead>
+            <tr>
+              <th class="check">
+                <mat-checkbox
+                  [checked]="allIncluded"
+                  [indeterminate]="!allIncluded && importer.includedChapters.length > 0"
+                  (change)="toggleAll($event.checked)"
+                  aria-label="Alle Kapitel wählen"
+                />
+              </th>
+              <th>Name</th>
+              <th class="num">Nr.</th>
+              <th class="num">Seiten</th>
+              <th>Ordner</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (chapter of importer.chapters; track chapter.folderName) {
+              <tr [class.excluded]="!chapter.include">
+                <td class="check">
+                  <mat-checkbox [(ngModel)]="chapter.include" [attr.aria-label]="chapter.name + ' übernehmen'" />
+                </td>
+                <td>
+                  <input
+                    class="cell-input"
+                    [class.invalid]="isDuplicate(chapter) || !chapter.name.trim()"
+                    [(ngModel)]="chapter.name"
+                    aria-label="Kapitelname"
+                  />
+                </td>
+                <td class="num">
+                  <input
+                    class="cell-input number-input"
+                    [value]="chapter.number ?? ''"
+                    (change)="setNumber(chapter, $any($event.target).value)"
+                    inputmode="decimal"
+                    aria-label="Kapitelnummer"
+                  />
+                </td>
+                <td class="num">{{ chapter.files.length }}</td>
+                <td class="folder-name" [title]="chapter.folderName">{{ chapter.folderName }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
+    <section class="card start-card">
+      <mat-icon class="start-icon">menu_book</mat-icon>
+      <p>
+        Einen <strong>Werk-Ordner</strong> wählen: seine Unterordner sind die Kapitel, darin liegen die
+        Seiten (jpg, png, webp). Liegen die Seiten direkt im Werk-Ordner, wird daraus ein Kapitel.
+      </p>
+      <p class="card-hint">
+        Künstler und Werktitel werden aus den Ordnernamen vorgeschlagen und vor dem Speichern abgefragt.
+      </p>
+      <button mat-flat-button (click)="pick()">
+        <mat-icon>folder_open</mat-icon>
+        Werk-Ordner wählen…
+      </button>
+    </section>
+  }
+
+  @if (importer.error) {
+    <p class="error-text" role="alert">{{ importer.error }}</p>
+  }
+</div>

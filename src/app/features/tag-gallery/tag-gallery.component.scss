@@ -1,0 +1,73 @@
+/* Seitenrand und Kopfzeile: globale .gallery-page / .gallery-page-header */
+
+.folder-count {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.weight-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-label {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.filter-slider {
+  width: 220px;
+}
+
+.filter-value {
+  min-width: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Drag & Drop (Raster und Kacheln: globale .folder-grid und app-folder-tile) ---- */
+
+.drag-hint {
+  margin: -12px 0 16px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.move-error {
+  margin: 0 0 16px;
+}
+
+/* Platzhalter an der Zielstelle */
+.title-image.cdk-drag-placeholder {
+  opacity: 0.3;
+  outline: 2px dashed var(--mat-sys-primary);
+  outline-offset: 4px;
+}
+
+/* Gezogene Kachel (liegt als Kopie am Body, behält aber die Komponenten-Styles) */
+.title-image.cdk-drag-preview {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  cursor: grabbing;
+}
+
+/* Nachbarn gleiten beim Ziehen und Ablegen weich an ihren Platz */
+.folder-grid.cdk-drop-list-dragging .title-image:not(.cdk-drag-placeholder),
+.title-image.cdk-drag-animating {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.view-hint {
+  margin: 0 auto;
+}
+
+.sentinel {
+  height: 1px;
+}
+
+.loading-hint {
+  text-align: center;
+  opacity: 0.6;
+}

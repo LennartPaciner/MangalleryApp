@@ -1,0 +1,75 @@
+/* Karten, Überschriften und Hinweise: globale .card-page / .card / .card-hint */
+.tags-page {
+  max-width: 1400px;
+}
+
+.add-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  button {
+    height: 56px;
+  }
+}
+
+.add-field {
+  flex: 1;
+}
+
+.card-hint {
+  margin: 12px 0 0;
+}
+
+/* ---- Suche zwischen den Cards, Liste mit Alphabet-Leiste und Chips ---- */
+
+.search-field {
+  width: 100%;
+}
+
+.tag-total {
+  font-size: 14px;
+  opacity: 0.6;
+  margin-left: 4px;
+}
+
+/* Alphabet-Leiste: globale .alphabet / .letter (auch auf der Künstler-Seite) */
+
+mat-chip {
+  cursor: pointer;
+}
+
+mat-chip.top-tag {
+  cursor: default;
+}
+
+.list-message {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+/* Eingabefeld beim Umbenennen, in Form und Größe wie ein Chip */
+.tag-edit {
+  height: 32px;
+  margin: 4px;
+  padding: 0 12px;
+  border: 2px solid var(--mat-sys-primary);
+  border-radius: 8px;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.tag-usage {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  background: rgba(128, 128, 128, 0.25);
+}
+
+.more-button {
+  margin-top: 12px;
+}

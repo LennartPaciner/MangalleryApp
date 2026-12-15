@@ -1,0 +1,102 @@
+<div class="card-page artists-page">
+  <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+    <mat-icon matPrefix>search</mat-icon>
+    <mat-label>Alle Künstler durchsuchen</mat-label>
+    <input matInput [ngModel]="search" (ngModelChange)="onSearch($event)" />
+    @if (search) {
+      <button matSuffix mat-icon-button aria-label="Suche leeren" (click)="onSearch('')">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </mat-form-field>
+
+  <section class="card">
+    <h2>Künstler <span class="artist-total">{{ artists.length }}</span></h2>
+
+    <nav class="alphabet" aria-label="Nach Anfangsbuchstabe filtern">
+      <button
+        class="letter all"
+        [class.active]="letter === null && !search"
+        (click)="selectLetter(null)"
+      >
+        Alle
+      </button>
+      @for (l of alphabet; track l) {
+        <button
+          class="letter"
+          [class.active]="letter === l"
+          [disabled]="!letters.has(l)"
+          (click)="selectLetter(l)"
+        >
+          {{ l }}
+        </button>
+      }
+    </nav>
+
+    @if (chips.length > 0) {
+      <mat-chip-set aria-label="Künstler">
+        @for (stats of chips; track stats.artist) {
+          <mat-chip
+            title="Alle Ordner dieses Künstlers in neuem Tab öffnen (Mittelklick: im Hintergrund)"
+            (click)="openGallery(stats)"
+            (appMiddleClick)="openGalleryInBackground(stats)"
+          >
+            <mat-icon matChipAvatar>person</mat-icon>
+            {{ stats.artist }}
+            <span class="artist-usage" [title]="stats.titleCount + ' Ordner'">{{ stats.titleCount }}</span>
+          </mat-chip>
+        }
+      </mat-chip-set>
+      @if (remaining > 0) {
+        <button mat-stroked-button class="more-button" (click)="loadAll()">
+          Alle {{ matching.length }} anzeigen (noch {{ remaining }} weitere)
+        </button>
+      }
+      <p class="card-hint">
+        Klick auf einen Künstler öffnet seine Ordner in einem neuen Tab (Mittelklick im
+        Hintergrund). Die Zahl gibt an, wie viele Ordner der Künstler hat.
+      </p>
+    } @else if (search) {
+      <p class="card-hint">Keine Künstler gefunden für „{{ search }}“.</p>
+    } @else if (letter) {
+      <p class="card-hint">Keine Künstler mit „{{ letter }}“.</p>
+    } @else if (loaded) {
+      <p class="card-hint">Noch keine Künstler in der Datenbank vorhanden.</p>
+    } @else {
+      <app-loading-hint>Künstler werden geladen…</app-loading-hint>
+    }
+  </section>
+
+  @if (matching.length > 0) {
+    <section class="card">
+      <h2>Übersicht <span class="artist-total">{{ matching.length }}</span></h2>
+      <!-- Eigener Scrollbereich, damit die Seite bei vielen Künstlern nicht endlos lang wird -->
+      <div class="table-scroll">
+        <table class="artist-table">
+          <thead>
+            <tr>
+              <th>Künstler</th>
+              <th class="num">Titel</th>
+              <th class="num">Bilder</th>
+              <th class="num">Speicher</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (stats of matching; track stats.artist) {
+              <tr
+                title="Ordner dieses Künstlers in neuem Tab öffnen (Mittelklick: im Hintergrund)"
+                (click)="openGallery(stats)"
+                (appMiddleClick)="openGalleryInBackground(stats)"
+              >
+                <td>{{ stats.artist }}</td>
+                <td class="num">{{ stats.titleCount }}</td>
+                <td class="num">{{ stats.imageCount }}</td>
+                <td class="num">{{ formatSize(stats.dataSize) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

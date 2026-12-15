@@ -1,0 +1,10 @@
+<div class="progress-row">
+  <span>{{ transfer.label }}</span>
+  @if (transfer.count; as count) {
+    <span class="progress-count">{{ count }}</span>
+  }
+</div>
+<mat-progress-bar
+  [mode]="transfer.percent === null ? 'indeterminate' : 'determinate'"
+  [value]="transfer.percent ?? 0"
+/>

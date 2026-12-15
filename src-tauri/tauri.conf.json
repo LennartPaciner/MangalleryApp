@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "angular-webapp",
-  "version": "0.1.0",
+  "productName": "GalleryApp",
+  "version": "0.7.0",
   "identifier": "com.angular-webapp",
   "build": {
     "frontendDist": "../dist/angular-webapp/browser",
@@ -12,9 +12,9 @@
   "app": {
     "windows": [
       {
-        "title": "angular-webapp",
-        "width": 800,
-        "height": 600,
+        "title": "GalleryApp",
+        "width": 1400,
+        "height": 900,
         "resizable": true,
         "fullscreen": false
       }

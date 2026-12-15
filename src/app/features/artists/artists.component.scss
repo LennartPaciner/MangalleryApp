@@ -1,0 +1,75 @@
+/* Karten, Überschriften, Hinweise und Alphabet-Leiste: globale .card-page / .card / .card-hint / .alphabet */
+.artists-page {
+  max-width: 1400px;
+}
+
+.card-hint {
+  margin: 12px 0 0;
+}
+
+.search-field {
+  width: 100%;
+}
+
+.artist-total {
+  font-size: 14px;
+  opacity: 0.6;
+  margin-left: 4px;
+}
+
+mat-chip {
+  cursor: pointer;
+}
+
+.artist-usage {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  background: rgba(128, 128, 128, 0.25);
+}
+
+.more-button {
+  margin-top: 12px;
+}
+
+/* ---- Übersicht: scrollt in sich, Kopfzeile bleibt stehen ---- */
+
+.table-scroll {
+  max-height: min(480px, 60vh);
+  overflow-y: auto;
+}
+
+.artist-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    font-weight: 500;
+    /* wie der Seitenhintergrund (mat-sidenav-content), damit gescrollte Zeilen verdeckt werden */
+    background: var(--mat-sys-background);
+    color: color-mix(in srgb, var(--mat-sys-on-surface) 70%, transparent);
+  }
+
+  tbody tr {
+    cursor: pointer;
+  }
+
+  tbody tr:hover {
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}

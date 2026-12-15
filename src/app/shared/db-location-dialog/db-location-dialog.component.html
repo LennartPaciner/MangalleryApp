@@ -1,0 +1,77 @@
+<h2 mat-dialog-title>
+  @if (moving) {
+    Datenbank verschieben
+  } @else if (location.unavailable) {
+    Datenbank nicht erreichbar
+  } @else {
+    Speicherort der Datenbank
+  }
+</h2>
+<mat-dialog-content>
+  @if (moving) {
+    <p>
+      Die Datenbank ({{ formatSize(location.fileSize) }}) wird mit allem Inhalt in den gewählten
+      Ordner verschoben und am bisherigen Ort gelöscht. Auf demselben Laufwerk geht das sofort, auf
+      ein anderes Laufwerk wird sie kopiert und geprüft – bei großen Datenbanken dauert das einige
+      Minuten. Bricht etwas ab, bleibt sie am bisherigen Ort.
+    </p>
+  } @else if (location.unavailable) {
+    <p>Der gewählte Ordner ist nicht erreichbar, etwa weil das Laufwerk nicht angeschlossen ist:</p>
+    <p class="location-path">{{ location.unavailable }}</p>
+    <p>
+      Laufwerk anschließen und erneut versuchen oder einen anderen Ordner wählen. Die Daten im
+      bisherigen Ordner bleiben erhalten und lassen sich später über „Info“ wieder einbinden.
+    </p>
+  } @else {
+    <p>
+      In welchem Ordner soll die App ihre Datenbank anlegen? Dort liegen alle Bilder,
+      Vorschaubilder und Tags; die Datei wächst mit der Sammlung und kann viele Gigabyte groß
+      werden.
+    </p>
+  }
+
+  <div class="location-choice">
+    <mat-icon>{{ dir === null ? 'folder_special' : 'folder' }}</mat-icon>
+    <div class="location-text">
+      <span class="location-path">{{ shownDir }}</span>
+      <span class="dialog-hint">
+        {{ dir === null ? 'Standardordner der App' : 'Eigener Ordner' }}
+        @if (moving && dir === currentDir) {
+          · aktueller Speicherort
+        }
+      </span>
+    </div>
+  </div>
+  <div class="location-buttons">
+    <button mat-stroked-button [disabled]="saving" (click)="pick()">
+      <mat-icon>folder_open</mat-icon>
+      Ordner wählen…
+    </button>
+    @if (dir !== null) {
+      <button mat-button [disabled]="saving" (click)="useDefault()">Standardordner</button>
+    }
+  </div>
+  <p class="dialog-hint">
+    @if (!moving) {
+      Liegt im Ordner bereits eine Datenbank der App (app.db), wird sie übernommen.
+    }
+    Nicht geeignet sind Netzlaufwerke und mit FAT32 formatierte Laufwerke (viele USB-Sticks).
+  </p>
+
+  @if (error) {
+    <p class="location-error" role="alert">{{ error }}</p>
+  }
+  @if (saving) {
+    @if (moving) {
+      <app-transfer-progress role="status" />
+    } @else {
+      <mat-progress-bar mode="indeterminate" />
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (!data.required) {
+    <button mat-button class="cancel-button" [disabled]="saving" [mat-dialog-close]="undefined">Abbrechen</button>
+  }
+  <button mat-flat-button [disabled]="!canConfirm" (click)="confirm()">{{ confirmLabel }}</button>
+</mat-dialog-actions>

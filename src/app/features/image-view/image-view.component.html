@@ -1,36 +1,92 @@
 <div #scrollContainer class="image-view-container" (wheel)="onWheel($event)">
+  <!-- Links: in Leserichtung zurück (rechts → links: weiter) -->
   <button
-    class="nav-left"
-    [style.visibility]="hasPrev ? 'visible' : 'hidden'"
-    (click)="prevImage()"
+    class="round-button nav-button"
+    [style.visibility]="mode !== 'scroll' && (mode === 'rtl' ? hasNext : hasPrev) ? 'visible' : 'hidden'"
+    (click)="mode === 'rtl' ? nextImage() : prevImage()"
   >
     <mat-icon>chevron_left</mat-icon>
   </button>
-  <span class="image-position">{{ positionText }}</span>
-  <button class="side-button" (click)="goBack()">&#x2190;</button>
-  <img
-    [src]="imageSrc"
-    alt="Vollbild"
-    (click)="onImageClick($event)"
-    [style.width.px]="imageWidth"
-    [style.height.px]="imageHeight"
-  />
+
+  <div class="left-controls">
+    <span class="image-position">{{ positionText }}</span>
+    <div class="mode-switch" role="radiogroup" aria-label="Lesemodus">
+      @for (m of modes; track m.value) {
+        <button
+          class="round-button"
+          role="radio"
+          [class.active]="mode === m.value"
+          [attr.aria-checked]="mode === m.value"
+          [title]="m.label"
+          (click)="setMode(m.value)"
+        >
+          <mat-icon>{{ m.icon }}</mat-icon>
+        </button>
+      }
+    </div>
+  </div>
+  <button class="round-button side-button" (click)="goBack()">&#x2190;</button>
+
+  @if (mode === "scroll") {
+    <div class="strip">
+      @for (image of images; track $index; let i = $index) {
+        <img
+          [src]="image.src"
+          [alt]="image.name"
+          [attr.data-index]="i"
+          [style.width.px]="imageWidth"
+          [style.aspect-ratio]="ratio(i)"
+          loading="lazy"
+          (contextmenu)="openContextMenu($event, i)"
+        />
+      }
+    </div>
+  } @else {
+    <img
+      [src]="imageSrc"
+      alt="Vollbild"
+      (load)="loadedSrc = imageSrc"
+      (error)="loadedSrc = imageSrc"
+      (click)="onImageClick($event)"
+      (contextmenu)="openContextMenu($event)"
+      [style.width.px]="imageWidth"
+    />
+  }
+
   <div class="right-controls">
-    <button class="control-button" (click)="close()">&#x2715;</button>
-    <button class="control-button" (click)="zoomIn()">
+    <button class="round-button" (click)="close()">&#x2715;</button>
+    <button class="round-button" (click)="zoomIn()">
       <mat-icon>zoom_in</mat-icon>
     </button>
-    @if (zoomLevel > 1) {
-      <button class="control-button" (click)="resetZoom()">
+    @if (zoomLevel !== defaultZoom) {
+      <button class="round-button" (click)="resetZoom()">
         <mat-icon>zoom_out_map</mat-icon>
       </button>
     }
   </div>
+
+  <!-- Rechts: in Leserichtung weiter (rechts → links: zurück) -->
   <button
-    class="nav-right"
-    [style.visibility]="hasNext ? 'visible' : 'hidden'"
-    (click)="nextImage()"
+    class="round-button nav-button"
+    [style.visibility]="mode !== 'scroll' && (mode === 'rtl' ? hasPrev : hasNext) ? 'visible' : 'hidden'"
+    (click)="mode === 'rtl' ? prevImage() : nextImage()"
   >
     <mat-icon>chevron_right</mat-icon>
   </button>
 </div>
+
+<!-- Außerhalb des scrollenden Bereichs, damit der Spinner immer mittig im Fenster steht -->
+@if (imageLoading) {
+  <div class="image-loading-overlay">
+    <mat-progress-spinner mode="indeterminate" diameter="56" role="status" aria-label="Bild wird geladen" />
+  </div>
+}
+
+<!-- Rechtsklick auf das Bild: unsichtbarer Anker an der Mausposition für das Kontextmenü -->
+<div class="menu-anchor" [style.left.px]="menuX" [style.top.px]="menuY" [matMenuTriggerFor]="imageMenu"></div>
+<mat-menu #imageMenu="matMenu" class="image-context-menu">
+  <button mat-menu-item (click)="openImageInTab()">
+    <mat-icon>tab</mat-icon>
+    <span>Bild in neuem Tab öffnen</span>
+  </button>
+</mat-menu>

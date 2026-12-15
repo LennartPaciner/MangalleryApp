@@ -9,19 +9,31 @@
 
 .sidenav {
   width: 250px;
-  background-color: var(--mat-sidenav-container-background-color, #f5f5f5);
-  border-right: 1px solid #ddd;
+  border-right: 1px solid var(--mat-sys-outline-variant);
   border-radius: 0 16px 16px 0;
+
+  // Großzügigere Menüzeilen (Standard: 48 px hoch, 24-px-Symbole)
+  --mdc-list-list-item-one-line-container-height: 60px;
+  --mdc-list-list-item-leading-icon-size: 26px;
+  --mdc-list-list-item-label-text-size: 17px;
+}
+
+.sidenav .mat-mdc-list-item {
+  margin-bottom: 4px;
+}
+
+// Der Sidenav fokussiert beim Öffnen automatisch den ersten Link, und die
+// Material-Liste hebt jeden :focus wie einen Hover hervor. Die Hervorhebung
+// daher nur bei Tastaturbedienung (:focus-visible) zeigen, nicht bei Mausklick.
+.sidenav .mat-mdc-list-item:focus:not(:focus-visible) {
+  --mdc-list-list-item-focus-state-layer-opacity: 0;
 }
 
 .top-bar {
-  position: sticky;
-  top: 0;
-  z-index: 100;
   display: flex;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 
 .spacer {
@@ -34,21 +46,16 @@
   overflow-y: auto;
 }
 
+.content.hidden {
+  display: none;
+}
+
 .fab-group {
   position: fixed;
   bottom: 24px;
   right: 24px;
   z-index: 200;
   display: flex;
-  flex-direction: row;
   align-items: center;
   gap: 12px;
-}
-
-.fab {
-  position: relative;
-}
-
-.fab-clear {
-  position: relative;
 }

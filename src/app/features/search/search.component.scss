@@ -1,0 +1,42 @@
+/* Seitenrand, Kopfzeile und Raster: globale .gallery-page / .gallery-page-header / .folder-grid */
+
+.folder-count {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.sort-hint {
+  margin: -12px 0 16px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+/* Gesuchter Tag als Link zur Tag-Galerie */
+.tag-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tag-link:hover {
+  text-decoration: underline;
+}
+
+.view-hint {
+  margin: 0 auto;
+}
+
+.sentinel {
+  height: 1px;
+}
+
+.loading-hint {
+  text-align: center;
+  opacity: 0.6;
+}

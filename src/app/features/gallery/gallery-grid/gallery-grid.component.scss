@@ -1,0 +1,138 @@
+.menu-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Titelbild bleibt mittig, Tags und Künstler stehen rechts daneben – genau so hoch wie das
+   Titelbild, damit nichts über das Bildraster darunter ragt */
+.folder-header {
+  position: relative;
+}
+
+.folder-meta {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 32px);
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Tags nehmen den restlichen Platz und scrollen bei Bedarf in sich; der Künstler bleibt sichtbar */
+.tags-section {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.tag-scroll {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.folder-meta > section:not(.tags-section) {
+  flex-shrink: 0;
+}
+
+/* Rechts neben dem mittigen Titelbild ist kein Platz mehr (300 px Bild + 32 px + 320 px Spalte
+   je zur Mitte): Spalte unter das Titelbild, Tags dort mit eigener Höchsthöhe */
+@media (max-width: 1060px) {
+  .folder-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .folder-meta {
+    position: static;
+    width: min(600px, calc(100vw - 32px));
+  }
+
+  .tag-scroll {
+    max-height: 200px;
+  }
+}
+
+.folder-meta h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+}
+
+mat-chip {
+  cursor: pointer;
+}
+
+/* Anzahl Ordner mit diesem Tag bzw. dieses Künstlers */
+.folder-count {
+  margin-left: 4px;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gewicht als kleines Abzeichen, damit es sich von der Anzahl abhebt */
+.tag-weight {
+  margin-left: 8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Position des Bildes in der Galerie, nur beim Hovern sichtbar */
+.image-tile {
+  position: relative;
+}
+
+.tile-number {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.image-tile:hover .tile-number {
+  opacity: 1;
+}
+
+.meta-hint {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.6;
+}

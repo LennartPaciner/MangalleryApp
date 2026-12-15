@@ -1,19 +1,88 @@
-<h2 mat-dialog-title>In Datenbank speichern</h2>
+<h2 mat-dialog-title>{{ isManga ? "Manga speichern" : "In Datenbank speichern" }}</h2>
 <mat-dialog-content>
   <p class="dialog-hint">
-    Ordner wird über Künstler + Titel eindeutig identifiziert.
+    {{ isManga ? "Das Werk" : "Der Ordner" }} wird über Künstler + Titel eindeutig identifiziert.
   </p>
   <mat-form-field appearance="outline" class="full-width">
     <mat-label>Künstler</mat-label>
-    <input matInput [(ngModel)]="artist" required cdkFocusInitial />
+    <input matInput [(ngModel)]="artist" required cdkFocusInitial [matAutocomplete]="artistAuto" />
+    <mat-autocomplete #artistAuto="matAutocomplete" class="tall-autocomplete">
+      @for (known of suggestedArtists; track known.name) {
+        <mat-option [value]="known.name">
+          {{ known.name }}
+          <span class="option-count">({{ known.folderCount }} Ordner)</span>
+        </mat-option>
+      }
+    </mat-autocomplete>
+    @if (artistCaseVariant; as variant) {
+      <mat-hint class="error-text">„{{ variant }}“ gibt es bereits – so geschrieben wird ein eigener Künstler angelegt.</mat-hint>
+    }
   </mat-form-field>
   <mat-form-field appearance="outline" class="full-width">
-    <mat-label>Titel</mat-label>
+    <mat-label>{{ isManga ? "Werk" : "Titel" }}</mat-label>
     <input matInput [(ngModel)]="title" required />
+    @if (kindConflict) {
+      <mat-hint class="error-text">
+        „{{ artist.trim() }} – {{ title.trim() }}“ gibt es bereits als {{ isManga ? "Galerie" : "Manga" }} –
+        bitte einen anderen Titel wählen.
+      </mat-hint>
+    }
   </mat-form-field>
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>{{ needsTag ? "Tags (mindestens einer)" : isManga ? "Tags (optional)" : "Tags" }}</mat-label>
+    <mat-chip-grid #chipGrid aria-label="Tags">
+      @for (tag of tags; track tag) {
+        <mat-chip-row (removed)="removeTag(tag)">
+          {{ tag }}
+          <button matChipRemove [attr.aria-label]="tag + ' entfernen'">
+            <mat-icon>cancel</mat-icon>
+          </button>
+        </mat-chip-row>
+      }
+      <input
+        #tagInput
+        placeholder="Tag eingeben…"
+        [matChipInputFor]="chipGrid"
+        [matChipInputSeparatorKeyCodes]="separatorKeys"
+        [matAutocomplete]="tagAuto"
+        (matChipInputTokenEnd)="addTag($event)"
+        (input)="tagQuery = tagInput.value"
+      />
+    </mat-chip-grid>
+    <mat-autocomplete
+      #tagAuto="matAutocomplete"
+      class="tall-autocomplete"
+      (optionSelected)="selectTag($event, tagInput)"
+    >
+      @for (tag of suggestedTags; track tag) {
+        <mat-option [value]="tag">{{ tag }}</mat-option>
+      }
+    </mat-autocomplete>
+    @if (needsTag && !hasAnyTag) {
+      <mat-hint class="error-text">Ein neuer Ordner braucht mindestens einen Tag.</mat-hint>
+    } @else {
+      <mat-hint>Enter oder Komma fügt einen Tag hinzu, z. B. fantasy, office, top</mat-hint>
+    }
+  </mat-form-field>
+  @if (existingFolder; as folder) {
+    <p class="dialog-hint existing-hint">
+      @if (kindConflict) {
+        Bereits gespeichert als {{ folder.kind === "manga" ? "Manga" : "Galerie" }} ({{ folder.imageCount }} Bilder).
+      } @else if (isManga) {
+        Dieses Werk existiert bereits ({{ folder.imageCount }} Seiten) – neue Kapitel, Seiten
+        und Tags werden ergänzt, vorhandene Seiten übersprungen.
+      } @else {
+        Dieser Ordner existiert bereits ({{ folder.imageCount }} Bilder) – neue
+        Bilder und Tags werden ergänzt.
+      }
+      @if (folder.tags.length > 0) {
+        <br />Vorhandene Tags: {{ folder.tags.join(", ") }}
+      }
+    </p>
+  }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button mat-button (click)="cancel()">Abbrechen</button>
+  <button mat-button class="cancel-button" (click)="cancel()">Abbrechen</button>
   <button
     mat-flat-button
     color="primary"

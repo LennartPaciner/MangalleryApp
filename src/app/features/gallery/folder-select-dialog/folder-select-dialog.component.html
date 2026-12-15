@@ -1,0 +1,55 @@
+<h2 mat-dialog-title>Ordner aus Datenbank laden</h2>
+<mat-dialog-content>
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Künstler, Titel oder Tag</mat-label>
+    <input
+      #search
+      matInput
+      [matAutocomplete]="auto"
+      (input)="query = search.value"
+      placeholder="Tippen zum Filtern, mehrere Begriffe mit Leerzeichen…"
+      cdkFocusInitial
+    />
+    <mat-autocomplete
+      #auto="matAutocomplete"
+      class="tall-autocomplete"
+      [displayWith]="folderLabel"
+      (optionSelected)="select($event.option.value)"
+    >
+      @for (group of groups; track group.artist) {
+        <mat-optgroup [label]="group.artist">
+          @for (folder of group.folders; track folder.title) {
+            <mat-option [value]="folder" class="folder-option">
+              <div class="folder-entry">
+                @if (coverUrl(folder); as cover) {
+                  <img class="folder-cover" [src]="cover" alt="" loading="lazy" />
+                } @else {
+                  <div class="folder-cover placeholder"><mat-icon>image</mat-icon></div>
+                }
+                <div class="folder-text">
+                  <div class="folder-title">
+                    {{ folder.title }}
+                    <span class="folder-count">· {{ folder.imageCount }} Bilder</span>
+                  </div>
+                  @if (folder.tags.length > 0) {
+                    <div class="folder-tags">
+                      @for (tag of folder.tags; track tag) {
+                        <span class="tag">{{ tag }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </mat-option>
+          }
+        </mat-optgroup>
+      }
+    </mat-autocomplete>
+  </mat-form-field>
+  @if (data.folders.length === 0) {
+    <p class="dialog-hint">Noch keine Ordner in der Datenbank vorhanden.</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()">Abbrechen</button>
+</mat-dialog-actions>

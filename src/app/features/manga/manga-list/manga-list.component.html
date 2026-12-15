@@ -1,0 +1,161 @@
+<div class="gallery-page">
+  <div class="gallery-page-header">
+    <h2>
+      <mat-icon>menu_book</mat-icon> Mangas
+      @if (loaded) {
+        <span class="work-count">
+          @if (filtered) {
+            {{ shown.length }} von {{ works.length }} Werken
+          } @else {
+            {{ works.length }} Werke
+          }
+        </span>
+      }
+    </h2>
+
+    @if (works.length > 0) {
+      <div class="controls">
+        <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+          <mat-icon matPrefix>search</mat-icon>
+          <mat-label>Titel oder Künstler</mat-label>
+          <input matInput [(ngModel)]="search" />
+          @if (search) {
+            <button matSuffix mat-icon-button aria-label="Suche leeren" (click)="search = ''">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="sort-field" subscriptSizing="dynamic">
+          <mat-label>Sortierung</mat-label>
+          <mat-select [value]="sort" (valueChange)="setSort($event)">
+            @for (s of sorts; track s.value) {
+              <mat-option [value]="s.value">{{ s.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <app-tile-size-toggle />
+      </div>
+    }
+  </div>
+
+  @if (tags.length > 0) {
+    <mat-chip-set class="tag-filter" aria-label="Nach Tags filtern">
+      @for (tag of tags; track tag.name) {
+        <mat-chip
+          [highlighted]="isSelected(tag)"
+          [title]="isSelected(tag) ? 'Filter entfernen' : 'Nur Werke mit diesem Tag'"
+          (click)="toggleTag(tag)"
+        >
+          {{ tag.name }} <span class="tag-count">{{ tag.count }}</span>
+        </mat-chip>
+      }
+      @if (filtered) {
+        <button mat-button class="clear-filter" (click)="clearFilter()">Filter zurücksetzen</button>
+      }
+    </mat-chip-set>
+  }
+
+  @if (!loaded) {
+    <app-loading-hint>Mangas werden geladen…</app-loading-hint>
+  } @else if (works.length === 0) {
+    <div class="empty">
+      <p class="view-hint">
+        Noch keine Mangas gespeichert. Unter „Import“ → „Manga“ einen Werk-Ordner einlesen – seine
+        Unterordner werden die Kapitel.
+      </p>
+      <a mat-stroked-button routerLink="/import/manga">
+        <mat-icon>add_box</mat-icon>
+        Manga importieren
+      </a>
+    </div>
+  } @else if (shown.length === 0) {
+    <p class="view-hint empty">Keine Werke passen zum Filter.</p>
+  } @else {
+    @if (moveError) {
+      <p class="error-text">{{ moveError }}</p>
+    }
+    <p class="drag-hint">
+      @if (canDrag) {
+        Rechtsklick vergibt ein Gewicht von 1 bis 10. Per Drag &amp; Drop umsortieren – das Werk
+        übernimmt dabei das Gewicht seines neuen Nachbarn.
+      } @else {
+        Rechtsklick vergibt ein Gewicht von 1 bis 10. Umsortieren per Drag &amp; Drop geht in der
+        Sortierung „Gewicht“.
+      }
+    </p>
+    <div
+      class="folder-grid compactable"
+      cdkDropList
+      cdkDropListOrientation="mixed"
+      [cdkDropListData]="shown"
+      [cdkDropListDisabled]="!canDrag"
+      (cdkDropListDropped)="onDrop($event)"
+    >
+      @for (work of shown; track work.artist + "/" + work.title) {
+        <div
+          class="title-image"
+          role="button"
+          cdkDrag
+          [cdkDragData]="work"
+          [title]="work.artist + ' – ' + work.title"
+          (cdkDragStarted)="onDragStarted()"
+          (mousedown)="onMouseDown()"
+          (click)="open(work)"
+          (appMiddleClick)="openInBackground(work)"
+          (contextmenu)="openContextMenu($event, work)"
+        >
+          <span class="rank-badge" [title]="rankHint(work)">#{{ rank(work) }}</span>
+          @if (coverUrl(work); as cover) {
+            <img [src]="cover" [alt]="work.title" loading="lazy" />
+          } @else {
+            <div class="tile-placeholder"></div>
+          }
+          @if (work.finishedCount === work.chapterCount) {
+            <span class="read-badge done" title="Alle Kapitel gelesen"><mat-icon>check</mat-icon></span>
+          } @else if (work.lastReadAt) {
+            <span class="read-badge" [title]="'Zuletzt gelesen: ' + work.lastChapter">
+              {{ work.finishedCount }} / {{ work.chapterCount }}
+            </span>
+          } @else {
+            <span class="read-badge new" title="Noch nicht angefangen">Neu</span>
+          }
+          <div class="title-info">
+            <span class="title-text">
+              <span class="title-name">{{ work.title }}</span>
+              <span class="work-artist">{{ work.artist }}</span>
+            </span>
+            <span class="title-count">{{ work.chapterCount }} {{ work.chapterCount === 1 ? "Kapitel" : "Kap." }}</span>
+          </div>
+          <div class="read-progress" [style.width.%]="progress(work)"></div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Rechtsklick auf ein Werk: unsichtbarer Anker an der Mausposition für das Kontextmenü -->
+<div class="menu-anchor" [style.left.px]="menuX" [style.top.px]="menuY" [matMenuTriggerFor]="workMenu"></div>
+<mat-menu #workMenu="matMenu" class="image-context-menu">
+  @if (menuWork; as work) {
+    <button mat-menu-item (click)="open(work)">
+      <mat-icon>tab</mat-icon>
+      <span>In neuem Tab öffnen</span>
+    </button>
+    <div class="weight-menu menu-separated" (click)="$event.stopPropagation()">
+      <span class="weight-menu-label">Gewicht</span>
+      <div class="weight-options" role="radiogroup" aria-label="Gewicht">
+        @for (w of weights; track w) {
+          <button
+            class="weight-option"
+            role="radio"
+            [class.active]="work.weight === w"
+            [attr.aria-checked]="work.weight === w"
+            (click)="chooseWeight(work, w)"
+          >
+            {{ w }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</mat-menu>

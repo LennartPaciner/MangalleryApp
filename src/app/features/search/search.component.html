@@ -1,0 +1,58 @@
+<div class="gallery-page">
+  <div class="gallery-page-header">
+    <h2>
+      <mat-icon>manage_search</mat-icon> Tag-Suche
+      @if (loaded) {
+        <span class="folder-count">{{ total }} Ordner</span>
+      }
+    </h2>
+    <app-tile-size-toggle />
+  </div>
+  @if (tags.length > 0) {
+    <p class="sort-hint">
+      Ordner mit
+      @for (tag of tags; track tag; let last = $last) {
+        <button
+          class="tag-link"
+          title="Tag-Galerie in neuem Tab öffnen"
+          (click)="openTag(tag)"
+        >„{{ tag }}“</button>{{ last ? "" : " + " }}
+      }
+      – sortiert nach der Summe ihrer Gewichte
+    </p>
+  }
+
+  @if (tags.length === 0) {
+    <p class="view-hint">Oben in der Suchleiste Tags wählen und mit Enter oder der Lupe suchen.</p>
+  } @else if (!loaded) {
+    <app-loading-hint>Ordner werden gesucht…</app-loading-hint>
+  } @else if (folders.length > 0) {
+    <div class="folder-grid compactable">
+      @for (folder of folders; track folder.artist + "/" + folder.title; let i = $index) {
+        <app-folder-tile
+          [folder]="folder"
+          [showWeight]="true"
+          [rank]="i + 1"
+          [rankHint]="'Platz ' + (i + 1) + ' der Suche (Summe der Gewichte)'"
+          weightHint="Summe der Gewichte der gesuchten Tags"
+          (click)="open(folder)"
+          (appMiddleClick)="openInBackground(folder)"
+        />
+      }
+    </div>
+  } @else {
+    <p class="view-hint">
+      @if (tags.length === 1) {
+        Kein Ordner hat diesen Tag.
+      } @else {
+        Kein Ordner hat alle diese Tags.
+      }
+    </p>
+  }
+
+  <!-- Erreicht das Scrollen diese Stelle, werden die nächsten Ordner geladen -->
+  <div #sentinel class="sentinel"></div>
+  @if (loading && loaded) {
+    <p class="loading-hint">Weitere werden geladen…</p>
+  }
+</div>
